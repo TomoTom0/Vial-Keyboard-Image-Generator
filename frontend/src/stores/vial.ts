@@ -102,25 +102,23 @@ export const useVialStore = defineStore('vial', () => {
     return id
   }
 
-  // .vil の内容からキーボード構造を自動判定し、必要なら設定を切り替える。
-  // 判定後も描画位置のないキーが残る場合は、その件数を警告する。
+  // .vil の内容からキーボード構造を自動判定し、結果を保持する。
+  // 選択が「自動判定」のときだけ判定結果が描画に使われる（手動選択は上書きしない）。
+  // 実際に使う構造で描画位置のないキーが残る場合は、その件数を警告する。
   const applyStructureDetection = (config: VialConfig) => {
     const settingsStore = useSettingsStore()
     const detected = detectKeyboardStructure(config)
+    settingsStore.setDetectedKeyboardStructure(detected)
+    const isAuto = settingsStore.keyboardStructure === 'auto'
     const detectedName = detected
       ? keyboardStructures.find(s => s.id === detected)?.displayName || detected
       : null
-    const switched = !!detected && detected !== settingsStore.keyboardStructure
-    if (switched) {
-      settingsStore.setKeyboardStructure(detected)
-    }
-    const activeStructure = detected || settingsStore.keyboardStructure
-    const dropped = findDroppedKeys(config, activeStructure)
-    if (!switched && dropped.length === 0) return
+    const dropped = findDroppedKeys(config, settingsStore.effectiveKeyboardStructure)
+    if ((!isAuto || !detected) && dropped.length === 0) return
 
     import('./ui').then(({ useUiStore }) => {
       const uiStore = useUiStore()
-      if (switched) {
+      if (isAuto && detected) {
         uiStore.addToast({
           type: 'success',
           title: 'キーボード構造を自動判定しました',
@@ -152,6 +150,10 @@ export const useVialStore = defineStore('vial', () => {
   // VILファイルを選択
   const selectVial = (id: string) => {
     selectedVialId.value = id
+    // 選択ファイルに合わせて自動判定の結果を更新する
+    const file = vialFiles.value.find(v => v.id === id)
+    const settingsStore = useSettingsStore()
+    settingsStore.setDetectedKeyboardStructure(file ? detectKeyboardStructure(file.config) : null)
   }
 
   // 言語変換を実行

@@ -61,7 +61,7 @@ import { ref, computed } from 'vue'
 import { useVialStore } from '../stores/vial'
 import { useSettingsStore } from '../stores/settings'
 import { useImagesStore } from '../stores/images'
-import { keyboardStructures } from '../utils/keyboardConfig'
+import { keyboardStructures, keyboardStructureOptions } from '../utils/keyboardConfig'
 
 const props = defineProps<{
   selectedFile?: string | null
@@ -79,6 +79,10 @@ const selectedLayout = computed(() => settingsStore.keyboardLanguage)
 const targetLanguage = computed(() => settingsStore.keyboardLanguage === 'japanese' ? 'english' : 'japanese')
 
 const selectedKeyboard = computed(() => {
+  if (settingsStore.keyboardStructure === 'auto') {
+    const detected = keyboardStructures.find(s => s.id === settingsStore.detectedKeyboardStructure)
+    return detected ? `自動判定（${detected.displayName}）` : '自動判定'
+  }
   const structure = keyboardStructures.find(s => s.id === settingsStore.keyboardStructure)
   return structure ? structure.displayName : ''
 })
@@ -111,7 +115,7 @@ const getLanguageName = (languageId: string) => {
 
 // キーボードレイアウトを循環切り替え
 const cycleKeyboard = (direction: number) => {
-  const keyboards = keyboardStructures
+  const keyboards = keyboardStructureOptions
   const currentIndex = keyboards.findIndex(k => k.id === settingsStore.keyboardStructure)
   let newIndex = (currentIndex + direction + keyboards.length) % keyboards.length
   settingsStore.setKeyboardStructure(keyboards[newIndex].id)
