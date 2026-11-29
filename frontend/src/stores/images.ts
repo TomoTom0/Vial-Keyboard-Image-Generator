@@ -5,6 +5,7 @@ import { useUiStore } from './ui'
 import { useVialStore, type VialData } from './vial'
 import type { ParsedVial } from '../utils/types'
 import { embedMetadataToPng, type PngMetadata } from '../utils/pngMetadata'
+import { decodeBase64ToText } from '../utils/base64'
 import { VialDataProcessor } from '../utils/vialDataProcessor'
 import { ParsedVialProcessor } from '../utils/parsedVialProcessor'
 import { KEYBOARD_CONSTANTS } from '../constants/keyboard'
@@ -149,10 +150,10 @@ export const useImagesStore = defineStore('images', () => {
   
   // コンテンツをデコードするヘルパー関数（base64とプレーンテキストに対応）
   const decodeVialContent = (content: string): string => {
-    // Base64エンコードされている場合
+    // Base64エンコードされている場合（UTF-8として復号する）
     if (content.startsWith('data:')) {
       const base64Content = content.replace(/^data:.*base64,/, '')
-      return atob(base64Content)
+      return decodeBase64ToText(base64Content)
     }
     // プレーンテキストの場合（convertLanguageで生成されたファイル）
     return content
@@ -356,6 +357,8 @@ export const useImagesStore = defineStore('images', () => {
           // SVG生成
           const headerSVGs = parsedVial.generateLayoutHeaderSVG(renderOptions, qualityScale, label);
           const comboSVGs = await parsedVial.generateComboListSVG(renderOptions, qualityScale);
+          const macroSVGs = await parsedVial.generateMacroOverrideListSVG(renderOptions, qualityScale);
+          comboSVGs.push(...macroSVGs);
 
           // SVGをBlobに変換してURLを生成
           headerImages = headerSVGs.map(svgString => {
@@ -371,6 +374,8 @@ export const useImagesStore = defineStore('images', () => {
           // PNG生成（既存）
           headerImages = parsedVial.generateLayoutHeaderCanvas(renderOptions, qualityScale, label);
           comboCanvases = await parsedVial.generateComboListCanvas(renderOptions, qualityScale);
+          const macroCanvases = await parsedVial.generateMacroOverrideListCanvas(renderOptions, qualityScale);
+          comboCanvases = [...comboCanvases, ...macroCanvases];
         }
         
         // 個別コンボ画像を生成（1x, 2x, 3x）
@@ -1323,10 +1328,14 @@ ${combinedContent}
 
     try {
 
-    // 選択されたレイヤーのみ処理
-    const selectedLayerIndices = Object.entries(settingsStore.layerSelection)
-      .filter(([_, selected]) => selected)
-      .map(([layer, _]) => parseInt(layer))
+    // 選択されたレイヤーのみ処理。
+    // 実在するレイヤーを基準にする: 選択マップにないレイヤーは含める
+    // （従来は0〜5固定で、6以降は一切出力できなかった）。
+    // 逆に、ファイルに存在しないレイヤーが選択されていても
+    // "Layer not found" で出力全体が失敗しないよう除外する。
+    const selectedLayerIndices = parsedVial.layers
+      .map(layer => layer.layerIndex)
+      .filter(index => (settingsStore.layerSelection as Record<number, boolean>)[index] !== false)
 
     const renderOptions = {
       theme: settingsStore.enableDarkMode ? 'dark' : 'light' as 'dark' | 'light',
@@ -1395,6 +1404,16 @@ ${combinedContent}
           const displayColumns = settingsStore.previewDisplayColumns
           const comboIndex = Math.min(Math.max(displayColumns - 1, 0), comboSVGs.length - 1)
           comboSvg = comboSVGs[comboIndex] || comboSVGs[0] || ''
+
+          // マクロ／キーオーバーライド一覧も同じ枠に含める
+          const macroSVGs = await parsedVial.generateMacroOverrideListSVG(renderOptions, qualityScale)
+          if (macroSVGs.length > 0) {
+            const macroIndex = Math.min(Math.max(displayColumns - 1, 0), macroSVGs.length - 1)
+            const macroSvg = macroSVGs[macroIndex] || macroSVGs[0] || ''
+            if (macroSvg) {
+              comboSvg = comboSvg ? generateVerticalCombinedSVG([comboSvg, macroSvg]) : macroSvg
+            }
+          }
         }
 
         let combinedSvg: string
@@ -1524,6 +1543,26 @@ ${combinedContent}
         // displayColumnsの値に基づいて適切なインデックスを選択、無効な場合は最初のキャンバスを使用
         const comboIndex = Math.min(Math.max(displayColumns - 1, 0), comboCanvases.length - 1)
         comboCanvas = comboCanvases[comboIndex] || comboCanvases[0] || null
+
+        // マクロ／キーオーバーライド一覧をコンボ一覧の下に連結する
+        const macroCanvases = await parsedVial.generateMacroOverrideListCanvas(renderOptions, qualityScale)
+        if (macroCanvases.length > 0) {
+          const macroIndex = Math.min(Math.max(displayColumns - 1, 0), macroCanvases.length - 1)
+          const macroCanvas = macroCanvases[macroIndex] || macroCanvases[0] || null
+          if (macroCanvas) {
+            if (comboCanvas) {
+              const stacked = document.createElement('canvas')
+              stacked.width = Math.max(comboCanvas.width, macroCanvas.width)
+              stacked.height = comboCanvas.height + macroCanvas.height
+              const sctx = stacked.getContext('2d')!
+              sctx.drawImage(comboCanvas, 0, 0)
+              sctx.drawImage(macroCanvas, 0, comboCanvas.height)
+              comboCanvas = stacked
+            } else {
+              comboCanvas = macroCanvas
+            }
+          }
+        }
       }
     }
 

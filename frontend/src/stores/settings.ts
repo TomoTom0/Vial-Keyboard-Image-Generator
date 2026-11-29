@@ -122,9 +122,10 @@ export const useSettingsStore = defineStore('settings', () => {
   }
   
   
-  // ハイライトを切り替え
+  // ハイライトを切り替え（実体の highlightLevel を切り替える。
+  // 以前は読み取り専用 computed への代入で動作していなかった）
   const toggleHighlight = () => {
-    highlightEnabled.value = !highlightEnabled.value
+    highlightLevel.value = highlightLevel.value > 10 ? 10 : 30
   }
   
   // 置換ルールのバリデーション（現在の言語で文字からキーコードを取得できるかチェック）
@@ -284,7 +285,7 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   })
 
-  // 後方互換性のためのcomputed（highlightEnabledをhighlightLevelから導出）
+  // 後方互換性のためのcomputed（highlightEnabledをhighlightLevelから導出・読み取り専用）
   const highlightEnabled = computed(() => highlightLevel.value > 10)
 
   return {

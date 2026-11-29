@@ -1,13 +1,7 @@
 // VILファイル変換ユーティリティ
 import { getCharacterFromKeycode, getKeycodeForCharacter } from './keyboardConfig'
-import type { VialConfig, ReplaceRule, TapDanceInfo } from './types'
+import type { VialConfig, ReplaceRule } from './types'
 import { parseModifier, type ModifierInfo } from './modifierParser'
-
-export interface ComboInfo {
-  keys: (string | number)[]
-  result: string | number
-  [key: string]: unknown
-}
 
 /**
  * キーコードを指定された言語に変換する
@@ -42,6 +36,43 @@ export function convertKeycode(keycode: string | number, fromLanguage: string, t
   return newKeycode
 }
 
+type KeycodeFn = (keycode: string | number) => string | number
+
+/**
+ * .vil の各セクション（combo / tap_dance / encoder_layout / key_override /
+ * macro / alt_repeat_key）に再帰的にキーコード変換を適用する。
+ * 実ファイルではこれらは配列や入れ子構造であり、文字列リーフのうち
+ * キーコードとして解釈できるものだけが fn 側で変換される
+ * （数値・真偽値・マクロのアクション名やテキストは変換対象にならない）。
+ */
+export function mapKeycodesDeep(value: unknown, fn: KeycodeFn): unknown {
+  if (Array.isArray(value)) {
+    return value.map(v => mapKeycodesDeep(v, fn))
+  }
+  if (value && typeof value === 'object') {
+    const out: { [key: string]: unknown } = {}
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = mapKeycodesDeep(v, fn)
+    }
+    return out
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    return fn(value)
+  }
+  return value
+}
+
+// キーコードを含むセクションへ一括適用する
+function mapConfigKeycodes(config: VialConfig, fn: KeycodeFn): void {
+  const sections = ['combo', 'tap_dance', 'encoder_layout', 'key_override', 'macro', 'alt_repeat_key'] as const
+  for (const section of sections) {
+    const value = (config as unknown as { [key: string]: unknown })[section]
+    if (value !== undefined) {
+      ;(config as unknown as { [key: string]: unknown })[section] = mapKeycodesDeep(value, fn)
+    }
+  }
+}
+
 /**
  * VILファイルの全キーコードを変換する
  */
@@ -73,34 +104,12 @@ export function convertVialConfig(config: VialConfig, fromLanguage: string, toLa
     return convertedLayer
   })
   
-  
-  // コンボの変換（存在する場合）
-  if (convertedConfig.combo) {
-    convertedConfig.combo = convertedConfig.combo.map((combo: ComboInfo) => {
-      if (combo.keycode) {
-        const converted = convertKeycode(combo.keycode as string, fromLanguage, toLanguage)
-        if (converted !== combo.keycode) {
-        }
-        return { ...combo, keycode: converted }
-      }
-      return combo
-    })
-  }
 
-  // タップダンスの変換（存在する場合）
-  if (convertedConfig.tap_dance) {
-    convertedConfig.tap_dance = convertedConfig.tap_dance.map((td: TapDanceInfo) => {
-      if (td.keycodes) {
-        td.keycodes = td.keycodes.map((keycode: string | number) => {
-          const converted = convertKeycode(keycode, fromLanguage, toLanguage)
-          if (converted !== keycode) {
-          }
-          return converted
-        })
-      }
-      return td
-    })
-  }
+  // レイアウト以外のセクション（コンボ、タップダンス、エンコーダー、
+  // キーオーバーライド、マクロ、代替リピートキー）のキーコードも変換する。
+  // 以前は combo / tap_dance をオブジェクト形式と誤認しており、
+  // 実ファイル（配列形式）では一切変換されていなかった。
+  mapConfigKeycodes(convertedConfig, (keycode) => convertKeycode(keycode, fromLanguage, toLanguage))
 
   return convertedConfig
 }
@@ -341,38 +350,10 @@ export function convertVialConfigWithReplaceRules(config: VialConfig, replaceRul
     return convertedLayer
   })
   
-  // コンボの変換（存在する場合）
-  if (convertedConfig.combo) {
-    convertedConfig.combo = convertedConfig.combo.map((combo: ComboInfo) => {
-      if (combo.keycode) {
-        const converted = applyReplaceRulesToKeycode(combo.keycode, replaceRules, languageId)
-        if (converted !== combo.keycode) {
-          totalConverted++
-        }
-        return { ...combo, keycode: converted }
-      }
-      return combo
-    })
-  }
-  
-  // タップダンスの変換（存在する場合）
-  if (convertedConfig.tap_dance) {
-    convertedConfig.tap_dance = convertedConfig.tap_dance.map((td: any) => {
-      // タップダンス配列の各要素（通常は最初の4つがキーコード）
-      const convertedTd = [...td]
-      for (let i = 0; i < Math.min(4, td.length); i++) {
-        if (typeof td[i] === 'string' || typeof td[i] === 'number') {
-          const converted = applyReplaceRulesToKeycode(td[i], replaceRules, languageId)
-          if (converted !== td[i]) {
-            totalConverted++
-          }
-          convertedTd[i] = converted
-        }
-      }
-      return convertedTd
-    })
-  }
-  
+  // レイアウト以外のセクションにも置換ルールを適用する
+  // （コンボ、タップダンス、エンコーダー、キーオーバーライド、マクロ、代替リピートキー）
+  mapConfigKeycodes(convertedConfig, (keycode) => applyReplaceRulesToKeycode(keycode, replaceRules, languageId))
+
   
   // 変換後の基本構造検証
   const validationResult = validateConvertedConfig(config, convertedConfig)
@@ -464,8 +445,8 @@ function validateConvertedConfig(original: VialConfig, converted: VialConfig): {
       }
     }
     
-    // 基本プロパティの存在確認
-    const requiredProperties = ['version', 'uid', 'layout', 'macros', 'vial']
+    // 基本プロパティの存在確認（実在するフィールド名で）
+    const requiredProperties = ['version', 'uid', 'layout', 'macro', 'vial_protocol', 'via_protocol']
     for (const prop of requiredProperties) {
       if (prop in original && !(prop in converted)) {
         errors.push(`必須プロパティ'${prop}'が失われた`)
