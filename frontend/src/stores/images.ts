@@ -171,7 +171,6 @@ export const useImagesStore = defineStore('images', () => {
     }
     
     const selectedVial = vialStore.currentVial
-    const parsedVial = vialStore.currentParsedVial
     const fileId = vialStore.selectedVialId
     
     
@@ -183,21 +182,7 @@ export const useImagesStore = defineStore('images', () => {
       setGenerating(true)
       setGenerationError(null)
       
-      if (parsedVial) {
-        // ParsedVialが利用可能で、必要なメソッドを持っている場合（新方式）
-        if (typeof parsedVial.generateLayerCanvas === 'function') {
-          await generateVialImagesFromParsed(parsedVial, fileId)
-        } else {
-          // ParsedVialがメソッドを持たない場合は、VialConfigから再作成
-          const vialStore = useVialStore()
-          const currentVial = vialStore.currentVial
-          if (currentVial?.config) {
-            // ParsedVialProcessor is now statically imported
-            const properParsedVial = ParsedVialProcessor.parseVialConfig(currentVial.config, settingsStore.effectiveKeyboardStructure, currentVial.name)
-            await generateVialImagesFromParsed(properParsedVial, fileId)
-          }
-        }
-      } else if (fileId === 'sample') {
+      if (fileId === 'sample') {
         // サンプルファイルの場合のみ従来処理（ParsedVialを作成してから新方式を使用）
         try {
           // キーボード構造に応じたサンプルファイルを読み込む

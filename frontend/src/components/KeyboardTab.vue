@@ -93,11 +93,8 @@ const canConvert = computed(() => {
 })
 
 const handleLayoutChange = () => {
-  console.log('Keyboard layout changed to:', selectedLayout.value)
   
   // 画像を再生成（sampleファイルでも言語変更の効果を確認するため）
-  console.log('🔄 Current selectedVialId:', vialStore.selectedVialId)
-  console.log('🔄 Regenerating preview images due to keyboard language change')
   
   // 画像を再生成
   imagesStore.generatePreviewImages()

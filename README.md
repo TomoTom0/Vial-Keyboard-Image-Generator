@@ -5,7 +5,7 @@
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare)](https://pages.cloudflare.com/)
-[![Tests](https://img.shields.io/badge/tests-166%20passed-success)](frontend/tests)
+[![Tests](https://img.shields.io/badge/tests-216%20passed-success)](frontend/tests)
 
 **vial.rocks設定ファイルから美しいキーボードレイアウト画像を自動生成するWebアプリケーション**
 
@@ -153,7 +153,7 @@ npm run test:coverage
 
 **テストスイート統計:**
 - 9テストファイル
-- 166テスト
+- 216テスト
 - 100%成功率
 - カバレッジ: 75-90% (モジュールによる)
 

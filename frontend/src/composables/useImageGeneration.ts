@@ -78,7 +78,6 @@ export function useImageGeneration() {
         }
       }, 200)
 
-      console.log('🚀 バックエンドAPI経由で画像生成を開始...')
       
       // FormDataを作成してバックエンドに送信
       const formData = new FormData()
@@ -121,7 +120,6 @@ export function useImageGeneration() {
       progress.value = 100
 
       images.value = newImages
-      console.log(`✅ 画像生成完了: ${newImages.length}個の画像を生成しました`)
 
       return newImages
 
@@ -160,7 +158,6 @@ export function useImageGeneration() {
         }
       }, 200)
 
-      console.log('🚀 バックエンドAPI経由で画像生成を開始... (履歴から)')
       
       // Base64コンテンツからBlobを作成
       const byteCharacters = atob(content.split(',')[1])
@@ -212,7 +209,6 @@ export function useImageGeneration() {
       
       progress.value = 100
       images.value = newImages
-      console.log(`✅ 画像生成完了: ${newImages.length}個の画像を生成しました`)
 
       return newImages
       
@@ -326,7 +322,6 @@ export function useImageGeneration() {
         throw new Error(`HTTP ${response.status}`)
       }
       const info = await response.json()
-      console.log('✅ API connection test successful:', info)
       return info
     } catch (err) {
       console.error('❌ API connection test failed:', err)
