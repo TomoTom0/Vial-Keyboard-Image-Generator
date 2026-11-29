@@ -138,7 +138,6 @@ export function usePreviewGeneration() {
         throw new Error(errorData.error || 'Cache cleanup failed')
       }
 
-      console.log('Preview cache cleaned up successfully')
     } catch (err) {
       console.error('Preview cache cleanup failed:', err)
     }

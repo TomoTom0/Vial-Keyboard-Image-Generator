@@ -4,7 +4,7 @@
 
 ### ✅ 完了した作業
 
-1. **レイアウトファイル**: `frontend/data/layouts/chepiano_v2.tsv` (31キー)
+1. **レイアウトファイル**: `frontend/data/layouts/cheapiano_v2.tsv` (31キー)
 2. **キーボード構造定義**: `keyboardStructures`配列にChepiano v2追加
 3. **UI選択機能**: Sidebar > Settings > Layout でキーボード切り替え可能
 4. **動的レンダリング**: `parsedVialProcessor.ts`で現在選択されている構造を使用
@@ -64,7 +64,7 @@ npm run dev
 
 ### 作成・更新されたファイル
 
-1. **`frontend/data/layouts/chepiano_v2.tsv`** - キー配置定義
+1. **`frontend/data/layouts/cheapiano_v2.tsv`** - キー配置定義
 2. **`frontend/src/utils/keyboardConfig.ts`** - 構造定義とUI関数
 3. **`frontend/src/components/KeyboardTab.vue`** - UI選択コンポーネント  
 4. **`frontend/src/utils/parsedVialProcessor.ts`** - 動的構造取得

@@ -7,13 +7,14 @@
     "dev": "vite",
     "build": "npm run generate-mappings && npm run generate-styles && vite build",
     "preview": "vite preview",
-    "test": "vitest",
+    "test": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "generate-mappings": "node scripts/generate-keyboard-mappings.cjs",
     "generate-styles": "node scripts/generate-styles.cjs",
     "deploy": "wrangler pages deploy dist",
-    "deploy:prod": "npm run build && dotenv -e ../.env -- wrangler pages deploy dist --commit-dirty=true --commit-message='Deploy production build'"
+    "deploy:prod": "npm run build && dotenv -e ../.env -- wrangler pages deploy dist --commit-dirty=true --commit-message='Deploy production build'",
+    "pretest": "npm run generate-mappings && npm run generate-styles"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.4",

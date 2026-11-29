@@ -12,7 +12,6 @@ export interface PngMetadata {
  * PNG画像のDataURLにメタデータを埋め込む
  */
 export function embedMetadataToPng(dataUrl: string, metadata: PngMetadata): string {
-  console.log('🔄 embedMetadataToPng called with:', { dataUrl: dataUrl.substring(0, 50) + '...', metadata })
   try {
     // DataURLからbase64部分を抽出
     const base64Data = dataUrl.split(',')[1];
@@ -72,7 +71,6 @@ export function embedMetadataToPng(dataUrl: string, metadata: PngMetadata): stri
     }
     const newBase64 = btoa(resultBinaryString);
     const result = `data:image/png;base64,${newBase64}`;
-    console.log('✅ Metadata embedded successfully, size increased from', bytes.length, 'to', newBytes.length, 'bytes');
     return result;
     
   } catch (error) {

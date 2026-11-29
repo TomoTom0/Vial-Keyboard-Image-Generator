@@ -216,7 +216,6 @@ const saveRule = async (index: number) => {
   
   // バリデーション: 両方のフィールドに値が入っている場合のみ保存
   if (rule.from.trim() === '' || rule.to.trim() === '') {
-    console.log('Both from and to fields must be filled to save')
     return
   }
   
@@ -236,10 +235,8 @@ const saveRule = async (index: number) => {
   settingsStore.updateReplaceRulesValidation()
   
   // Replace Rule保存後に画像を再生成
-  console.log('🔄 Replace Rule保存後、画像を再生成中...')
   try {
     await imagesStore.generatePreviewImages()
-    console.log('✅ 画像再生成が完了しました')
   } catch (error) {
     console.error('❌ 画像再生成でエラーが発生:', error)
   }
@@ -265,10 +262,8 @@ const deleteRule = async (index: number) => {
     settingsStore.updateReplaceRulesValidation()
     
     // Replace Rule削除後に画像を再生成
-    console.log('🔄 Replace Rule削除後、画像を再生成中...')
     try {
       await imagesStore.generatePreviewImages()
-      console.log('✅ 画像再生成が完了しました')
     } catch (error) {
       console.error('❌ 画像再生成でエラーが発生:', error)
     }
