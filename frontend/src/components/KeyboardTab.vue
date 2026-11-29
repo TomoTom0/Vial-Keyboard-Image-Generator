@@ -9,9 +9,6 @@
         </div>
         <button class="format-nav-btn" @click="cycleKeyboard(1)">›</button>
       </div>
-      <div v-if="detectedKeyboardName" class="structure-detection-info">
-        判定結果: {{ detectedKeyboardName }}
-      </div>
       
       <!-- 言語選択 -->
       <div class="format-selector">
@@ -87,13 +84,6 @@ const selectedKeyboard = computed(() => {
   }
   const structure = keyboardStructures.find(s => s.id === settingsStore.keyboardStructure)
   return structure ? structure.displayName : ''
-})
-
-// 判定結果は入力欄ではなく情報表示として別に示す
-const detectedKeyboardName = computed(() => {
-  if (settingsStore.keyboardStructure !== 'auto') return null
-  const detected = keyboardStructures.find(s => s.id === settingsStore.detectedKeyboardStructure)
-  return detected ? detected.displayName : null
 })
 
 const canConvert = computed(() => {
@@ -186,12 +176,6 @@ const handleConvert = async () => {
 }
 
 /* Generateブロックと同じスタイルを使用 */
-.structure-detection-info {
-  font-size: 11px;
-  opacity: 0.75;
-  margin-top: 2px;
-}
-
 .format-selector {
   display: flex;
   align-items: center;
