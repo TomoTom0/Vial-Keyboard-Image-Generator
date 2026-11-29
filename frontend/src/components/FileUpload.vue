@@ -145,7 +145,6 @@ const handleFile = async (file: File) => {
     } catch (err) {
       console.error('Failed to process PNG file:', err)
       // メタデータがない場合は通常のPNGとして処理を続行
-      console.log('⚠️ 通常のPNG画像がアップロードされました:', file.name)
       addToRecentFiles(file)
     }
   }
@@ -235,7 +234,6 @@ const handleYtvilPngFile = async (file: File) => {
   if (metadata.settings) {
     try {
       const savedSettings = JSON.parse(metadata.settings)
-      console.log('⚙️ Restoring settings from metadata:', savedSettings)
       
       // 設定を復元
       settingsStore.outputFormat = savedSettings.outputFormat || 'vertical'
@@ -378,7 +376,6 @@ const addToRecentFiles = (file: File) => {
 
 const selectRecentFile = (recentFile: RecentFile) => {
   // 実際の実装では、ここでファイルデータを復元する
-  console.log('Recent file selected:', recentFile.name)
 }
 
 const saveRecentFiles = () => {

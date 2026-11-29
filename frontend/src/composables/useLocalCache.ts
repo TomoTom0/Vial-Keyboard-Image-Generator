@@ -96,7 +96,6 @@ export function useLocalCache() {
         }))
       }))
 
-      console.log(`📦 Loaded ${cacheEntries.value.length} cache entries from localStorage`)
 
     } catch (error) {
       console.warn('Failed to load cache from localStorage:', error)
@@ -110,7 +109,6 @@ export function useLocalCache() {
   const saveCache = (): void => {
     try {
       localStorage.setItem('vial-image-cache', JSON.stringify(cacheEntries.value))
-      console.log(`💾 Saved ${cacheEntries.value.length} cache entries to localStorage`)
     } catch (error) {
       console.error('Failed to save cache to localStorage:', error)
     }
@@ -146,11 +144,9 @@ export function useLocalCache() {
     )
 
     if (entry) {
-      console.log(`🎯 Cache hit for ${file.name}`)
       return entry.images
     }
 
-    console.log(`❌ Cache miss for ${file.name}`)
     return null
   }
 
@@ -192,7 +188,6 @@ export function useLocalCache() {
     }
 
     saveCache()
-    console.log(`✅ Cached ${images.length} images for ${file.name}`)
   }
 
   /**
@@ -204,7 +199,6 @@ export function useLocalCache() {
     
     if (cacheEntries.value.length < initialLength) {
       saveCache()
-      console.log(`🗑️ Removed cache entry: ${fileHash}`)
     }
   }
 
@@ -215,7 +209,6 @@ export function useLocalCache() {
     cacheEntries.value = []
     try {
       localStorage.removeItem('vial-image-cache')
-      console.log('🧹 Cleared all cache')
     } catch (error) {
       console.error('Failed to clear cache:', error)
     }
@@ -235,7 +228,6 @@ export function useLocalCache() {
 
     if (cacheEntries.value.length < initialLength) {
       saveCache()
-      console.log(`🧹 Cleaned up ${initialLength - cacheEntries.value.length} expired cache entries`)
     }
   }
 
