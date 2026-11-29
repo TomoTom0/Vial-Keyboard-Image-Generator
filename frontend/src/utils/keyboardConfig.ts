@@ -31,6 +31,11 @@ export const keyboardStructures: KeyboardStructure[] = [
     displayName: 'Corne v4'
   },
   {
+    id: 'corne_w',
+    name: 'corne_w',
+    displayName: 'Corne W'
+  },
+  {
     id: 'cheapiano_v2',
     name: 'cheapiano_v2',
     displayName: 'Cheapiano v2'

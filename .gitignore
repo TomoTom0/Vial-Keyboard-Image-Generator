@@ -61,7 +61,9 @@ coverage/
 
 # Gatsby files
 .cache/
-public
+# NOTE: `public` was removed from this template block. In this project
+# frontend/public holds source assets (e.g. public/data/sample_*.vil)
+# that must be tracked; ignoring it silently dropped them from the repo.
 
 # Vuepress build output
 .vuepress/dist

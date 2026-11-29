@@ -893,7 +893,8 @@ export class ParsedVial {
       version?: string;
     },
     public vilContent?: string,             // 元のVILファイルの内容（JSON文字列）
-    public keyboardStructureId?: string     // キーボード構造ID（オプション）
+    public keyboardStructureId?: string,    // キーボード構造ID（オプション）
+    public droppedKeys?: DroppedKey[]       // 描画位置がなく画像から落ちるキー（オプション）
   ) {}
   
   generateLayerCanvas(layerIndex: number, options: RenderOptions, qualityScale: number): HTMLCanvasElement {
@@ -1272,6 +1273,14 @@ export interface KeymapLayer {
 }
 
 // Vial設定の型定義（完全版）
+// 選択中のキーボード構造に描画位置がなく、画像から落ちるキー
+export interface DroppedKey {
+    layer: number;
+    row: number;
+    col: number;
+    keycode: string;
+}
+
 export interface VialConfig {
     version: number;
     uid: number;

@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
 import { convertVialConfig, getReplacedVialConfig, downloadVilFile } from '../utils/vilConverter'
+import { detectKeyboardStructure, findDroppedKeys } from '../utils/structureDetection'
+import { keyboardStructures } from '../utils/keyboardConfig'
 import { useSettingsStore } from './settings'
 import type { VialConfig, ParsedVial } from '../utils/types'
 
@@ -93,7 +95,48 @@ export const useVialStore = defineStore('vial', () => {
     
     vialFiles.value.unshift(vialData)
     selectedVialId.value = id
+
+    // キーボード構造の自動判定と、描画から落ちるキーの警告
+    applyStructureDetection(config)
+
     return id
+  }
+
+  // .vil の内容からキーボード構造を自動判定し、必要なら設定を切り替える。
+  // 判定後も描画位置のないキーが残る場合は、その件数を警告する。
+  const applyStructureDetection = (config: VialConfig) => {
+    const settingsStore = useSettingsStore()
+    const detected = detectKeyboardStructure(config)
+    const detectedName = detected
+      ? keyboardStructures.find(s => s.id === detected)?.displayName || detected
+      : null
+    const switched = !!detected && detected !== settingsStore.keyboardStructure
+    if (switched) {
+      settingsStore.setKeyboardStructure(detected)
+    }
+    const activeStructure = detected || settingsStore.keyboardStructure
+    const dropped = findDroppedKeys(config, activeStructure)
+    if (!switched && dropped.length === 0) return
+
+    import('./ui').then(({ useUiStore }) => {
+      const uiStore = useUiStore()
+      if (switched) {
+        uiStore.addToast({
+          type: 'success',
+          title: 'キーボード構造を自動判定しました',
+          message: `このファイルは ${detectedName} として読み込みます`,
+          timeout: 5000
+        })
+      }
+      if (dropped.length > 0) {
+        uiStore.addToast({
+          type: 'error',
+          title: '画像に表示されないキーがあります',
+          message: `${dropped.length} 個のキーに描画位置がありません（未対応の位置です）`,
+          timeout: 8000
+        })
+      }
+    })
   }
 
   // VILデータを削除
