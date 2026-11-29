@@ -46,6 +46,20 @@ export const useSettingsStore = defineStore('settings', () => {
     5: false
   })
   
+  // 変換先言語（変換元とは独立した実選択。以前は画面ごとに
+  // 派生値／初期化だけの ref で、片方は変更不能・片方は陳腐化していた）
+  const targetLanguage = ref(getCurrentKeyboardLanguage().id === 'japanese' ? 'english' : 'japanese')
+  const setTargetLanguage = (languageId: string) => {
+    targetLanguage.value = languageId
+  }
+  const cycleTargetLanguage = (direction: number) => {
+    const languages = ['japanese', 'english']
+    const currentIndex = languages.indexOf(targetLanguage.value)
+    let newIndex = (currentIndex + direction) % languages.length
+    if (newIndex < 0) newIndex = languages.length - 1
+    targetLanguage.value = languages[newIndex]
+  }
+
   // キーボード言語を変更
   const setKeyboardLanguage = (languageId: string) => {
     keyboardLanguage.value = languageId
@@ -314,6 +328,9 @@ export const useSettingsStore = defineStore('settings', () => {
     currentLanguageAbbreviation,
     loadLanguageInfos,
     setKeyboardLanguage,
+    targetLanguage,
+    setTargetLanguage,
+    cycleTargetLanguage,
     setReplaceRules,
     addReplaceRule,
     updateReplaceRule,

@@ -187,6 +187,12 @@ const getContentLayoutClass = (): string => {
 }
 
 const getOrderedLayers = () => {
+  // 読み込んだファイルの実レイヤーに合わせる（従来は0〜5固定で、
+  // 存在しないレイヤーの枠が出たり、6以降が選べなかったりした）
+  const layerCount = vialStore.currentVial?.config?.layout?.length
+  if (layerCount && layerCount > 0) {
+    return Array.from({ length: layerCount }, (_, i) => i)
+  }
   return LAYERS.DISPLAY_ORDER
 }
 

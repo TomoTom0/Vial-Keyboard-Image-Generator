@@ -24,7 +24,18 @@ vi.mock('@/utils/keyboardConfig.generated', () => ({
 }))
 
 vi.mock('@/utils/keyboardConfig', () => ({
-  getCurrentStructure: () => ({ id: 'corne_v4', name: 'Corne v4' })
+  getCurrentStructure: () => ({ id: 'corne_v4', name: 'Corne v4' }),
+  getStructurePositions: (id: string) => id === 'corne_v4' ? [
+    [
+      { x: 0, y: 0, width: 60, height: 60, rotation: 0 },
+      { x: 70, y: 0, width: 60, height: 60, rotation: 0 },
+      { x: 140, y: 0, width: 60, height: 60, rotation: 0 }
+    ],
+    [
+      { x: 0, y: 70, width: 60, height: 60, rotation: 0 },
+      { x: 70, y: 70, width: 60, height: 60, rotation: 0 }
+    ]
+  ] : undefined
 }))
 
 vi.mock('@/utils/vialDataProcessor', () => ({
