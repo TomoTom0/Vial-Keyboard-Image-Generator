@@ -25,7 +25,8 @@
     "pinia-plugin-persistedstate": "^4.5.0",
     "uuid": "^13.0.0",
     "vue": "^3.5.18",
-    "vue-router": "^4.5.1"
+    "vue-router": "^4.5.1",
+    "xz-decompress": "^0.2.3"
   },
   "devDependencies": {
     "@pinia/testing": "^1.0.2",
