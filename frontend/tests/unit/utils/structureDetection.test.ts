@@ -56,6 +56,14 @@ describe('structureDetection', () => {
     expect(findDroppedKeys(emptyConfig, 'corne_w')).toHaveLength(0)
   })
 
+  it('KC_TRNS は落下に数えない', () => {
+    const config = {
+      layout: [{ 0: ['KC_TRNS', 'KC_Q'] }],
+      encoder_layout: [],
+    } as unknown as VialConfig
+    expect(findDroppedKeys(config, 'corne_w')).toHaveLength(0)
+  })
+
   it('全て空のレイアウトは同点になるため判定しない', () => {
     const config = {
       layout: [{ 0: ['KC_NO', 'KC_NO'] }],

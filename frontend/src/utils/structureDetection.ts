@@ -10,8 +10,10 @@ import { keyboardStructures } from './keyboardConfig';
 export type { DroppedKey };
 
 // 空キーとして扱い、落下数に数えないキーコード
+// KC_TRNS は「下のレイヤーを見る」指示で、その位置に物理キーがなくても
+// 意味を持たないため、落下には数えない
 function isEmptyKeycode(keycode: unknown): boolean {
-  return !keycode || keycode === -1 || keycode === 'KC_NO';
+  return !keycode || keycode === -1 || keycode === 'KC_NO' || keycode === 'KC_TRNS';
 }
 
 /**

@@ -19,4 +19,16 @@ describe('Corne W sample (from official KeyClicks keymap)', () => {
     const parsed = ParsedVialProcessor.parseVialConfig(config, 'corne_v4', 'sample_corne_w')
     expect(parsed.droppedKeys!.length).toBeGreaterThan(0)
   })
+  it('layer canvas covers every key (no clipping at right/bottom edges)', () => {
+    const parsed = ParsedVialProcessor.parseVialConfig(config, 'corne_w', 'sample_corne_w')
+    const layer = parsed.layers[0]
+    const size = layer.calculateCanvasSize()
+    const maxRight = Math.max(...layer.buttons.map(b => b.drawPosition.x + b.drawPosition.width))
+    const maxBottom = Math.max(...layer.buttons.map(b => b.drawPosition.y + b.drawPosition.height))
+    expect(size.width).toBeGreaterThanOrEqual(maxRight)
+    expect(size.height).toBeGreaterThanOrEqual(maxBottom)
+    // Corne W の実寸: 右端 1574px / 下端 416px まで届くこと
+    expect(size.width).toBeGreaterThanOrEqual(1574)
+    expect(size.height).toBeGreaterThanOrEqual(416)
+  })
 })
