@@ -34,6 +34,19 @@
             </svg>
           </button>
         </div>
+        <button
+          v-if="webHidSupported"
+          class="hid-fetch-btn"
+          :disabled="isFetchingFromKeyboard"
+          @click="fetchFromKeyboard"
+          title="Fetch .vil from connected keyboard (WebHID)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="6" width="20" height="12" rx="2"/>
+            <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/>
+          </svg>
+          <span>{{ isFetchingFromKeyboard ? '取得中…' : 'キーボードから取得' }}</span>
+        </button>
       </div>
 
       <FileHistory />
@@ -108,11 +121,51 @@ import FileHistory from './FileHistory.vue'
 import { useVialStore } from '../stores/vial'
 import { useSettingsStore } from '../stores/settings'
 import { useImagesStore } from '../stores/images'
+import { useUiStore } from '../stores/ui'
 import { keyboardStructures, keyboardStructureOptions } from '../utils/keyboardConfig'
+import { isWebHidSupported, VialHidTransport } from '../utils/vialHid'
+import { fetchVilConfig } from '../utils/vialProtocol'
+import { encodeTextToBase64DataUrl } from '../utils/base64'
 
 const vialStore = useVialStore()
 const settingsStore = useSettingsStore()
 const imagesStore = useImagesStore()
+const uiStore = useUiStore()
+
+// WebHID で接続中キーボードから .vil を直接取得する
+const webHidSupported = isWebHidSupported()
+const isFetchingFromKeyboard = ref(false)
+
+const fetchFromKeyboard = async () => {
+  if (isFetchingFromKeyboard.value) return
+  isFetchingFromKeyboard.value = true
+  let transport: VialHidTransport | null = null
+  try {
+    transport = await VialHidTransport.requestAndConnect()
+    if (!transport) return // デバイス未選択（キャンセル）は静かに終了
+    const { config, keyboardName } = await fetchVilConfig(transport)
+    const name = `${(keyboardName || transport.productName || 'keyboard').replace(/[^\w.-]+/g, '_')}.vil`
+    const content = JSON.stringify(config)
+    const newId = vialStore.addVialData(name, config, encodeTextToBase64DataUrl(content))
+    imagesStore.clearImages()
+    // addVialData で選択済み。アップロード時と同じく、プレビュー生成は
+    // selectedVialId のウォッチャー経由で走る
+    vialStore.selectVial(newId)
+    uiStore.addToast({ type: 'success', title: 'キーボードから取得', message: `${name} を読み込みました` })
+  } catch (error) {
+    console.error('Failed to fetch from keyboard:', error)
+    uiStore.addToast({
+      type: 'error',
+      title: '取得に失敗しました',
+      message: error instanceof Error ? error.message : String(error),
+    })
+  } finally {
+    if (transport) {
+      await transport.close().catch(() => undefined)
+    }
+    isFetchingFromKeyboard.value = false
+  }
+}
 
 // Convert Vial 関連の状態
 const isConverting = ref(false)
@@ -247,6 +300,37 @@ const handleConvert = async () => {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.hid-fetch-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #ffffff;
+  color: #333;
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: #e3f2fd;
+    border-color: #2196f3;
+    color: #2196f3;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f8f9fa;
+    color: #999;
+  }
 }
 
 .action-btn {
