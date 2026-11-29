@@ -2,7 +2,7 @@
 import { KEYBOARD_CONSTANTS } from '../constants/keyboard';
 import { getFontConfig, getThemeColors } from './styleConfig.generated';
 import { SVGRenderer } from './svgRenderer';
-import { keyboardStructures } from './keyboardConfig';
+import { keyboardStructures, getKeyMapping, getCurrentKeyboardLanguage } from './keyboardConfig';
 
 // サブテキストの種別に応じた色を取得（ハイライトレベルがstrongの時のみ）
 function getSubTextColor(type: 'tap' | 'hold' | 'double' | 'taphold', theme: 'dark' | 'light', highlightLevel: number): string {
@@ -1097,6 +1097,148 @@ export class ParsedVial {
     return svgStrings;
   }
 
+  // キーコードの表示ラベル（マッピングに無ければキーコードそのまま）
+  private keyLabel(keycode: unknown): string {
+    if (typeof keycode !== 'string') return String(keycode);
+    const mapping = getKeyMapping(getCurrentKeyboardLanguage().id);
+    return mapping[keycode] || keycode;
+  }
+
+  // マクロ定義を読みやすい行テキストへ整形する（空のマクロは除く）
+  macroLines(): string[] {
+    const macros = (this.original.macro || []) as unknown[][];
+    const lines: string[] = [];
+    macros.forEach((steps, i) => {
+      if (!Array.isArray(steps) || steps.length === 0) return;
+      const parts: string[] = [];
+      for (const step of steps as unknown[][]) {
+        if (!Array.isArray(step) || step.length === 0) continue;
+        const [action, ...args] = step as [string, ...unknown[]];
+        if (action === 'down') parts.push(`↓${this.keyLabel(args[0])}`);
+        else if (action === 'up') parts.push(`↑${this.keyLabel(args[0])}`);
+        else if (action === 'tap') parts.push(args.map(a => this.keyLabel(a)).join('+'));
+        else if (action === 'delay') parts.push(`${args[0]}ms`);
+        else if (action === 'text') parts.push(`"${String(args[0])}"`);
+        else parts.push(String(action));
+      }
+      if (parts.length > 0) lines.push(`M${i}: ${parts.join('   ')}`);
+    });
+    return lines;
+  }
+
+  // キーオーバーライドを「トリガー → 置換先」の行テキストへ整形する（無効なものは除く）
+  keyOverrideLines(): string[] {
+    return (this.original.key_override || [])
+      .filter(o => o && o.trigger !== 'KC_NO' && o.replacement !== 'KC_NO' && o.trigger !== -1 && o.replacement !== -1)
+      .map(o => `${this.keyLabel(o.trigger)} → ${this.keyLabel(o.replacement)}`);
+  }
+
+  private macroOverrideSections(): { title: string; lines: string[] }[] {
+    const sections: { title: string; lines: string[] }[] = [];
+    const macros = this.macroLines();
+    if (macros.length > 0) sections.push({ title: 'MACROS', lines: macros });
+    const overrides = this.keyOverrideLines();
+    if (overrides.length > 0) sections.push({ title: 'KEY OVERRIDES', lines: overrides });
+    return sections;
+  }
+
+  async generateMacroOverrideListCanvas(options: RenderOptions, qualityScale: number): Promise<HTMLCanvasElement[]> {
+    const sections = this.macroOverrideSections();
+    if (sections.length === 0) return [];
+
+    const canvases: HTMLCanvasElement[] = [];
+    const styleConfig = getFontConfig();
+    const { margin } = KEYBOARD_CONSTANTS;
+    const baseImageWidth = this.layoutImageWidth();
+    const headerHeight = 45;
+    const lineHeight = 30;
+    const totalLines = sections.reduce((sum, s) => sum + s.lines.length, 0);
+    const totalHeight = sections.length * headerHeight + totalLines * lineHeight + margin;
+
+    for (let widthScale = 1; widthScale <= 3; widthScale++) {
+      const width = baseImageWidth * widthScale;
+      const canvas = document.createElement('canvas');
+      canvas.width = width * qualityScale;
+      canvas.height = totalHeight * qualityScale;
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(qualityScale, qualityScale);
+      const colors = getThemeColors(options.theme);
+
+      ctx.fillStyle = options.backgroundColor || colors.background;
+      ctx.fillRect(0, 0, width, totalHeight);
+
+      let y = 0;
+      for (const section of sections) {
+        ctx.fillStyle = colors.headerBackground;
+        ctx.fillRect(0, y, width, headerHeight - 8);
+        ctx.fillStyle = colors.headerText;
+        ctx.font = `bold ${styleConfig.fontSizes.header.title}px ${styleConfig.headerFontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(section.title, 15, y + 28);
+        ctx.fillStyle = colors.borderNormal;
+        ctx.fillRect(0, y + headerHeight - 8, width, 1);
+        y += headerHeight;
+
+        ctx.fillStyle = colors.textNormal;
+        ctx.font = `${styleConfig.fontSizes.sub.normal + 4}px ${styleConfig.fontFamily}`;
+        for (const line of section.lines) {
+          ctx.fillText(line, 15, y + 20, width - 30);
+          y += lineHeight;
+        }
+      }
+      canvases.push(canvas);
+    }
+    return canvases;
+  }
+
+  async generateMacroOverrideListSVG(options: RenderOptions, qualityScale: number): Promise<string[]> {
+    const sections = this.macroOverrideSections();
+    if (sections.length === 0) return [];
+
+    const svgStrings: string[] = [];
+    const styleConfig = getFontConfig();
+    const { margin } = KEYBOARD_CONSTANTS;
+    const baseImageWidth = this.layoutImageWidth();
+    const headerHeight = 45;
+    const lineHeight = 30;
+    const totalLines = sections.reduce((sum, s) => sum + s.lines.length, 0);
+    const totalHeight = sections.length * headerHeight + totalLines * lineHeight + margin;
+
+    for (let widthScale = 1; widthScale <= 3; widthScale++) {
+      const width = baseImageWidth * widthScale;
+      const renderer = new SVGRenderer(width, totalHeight);
+      if (this.vilContent) {
+        renderer.setVilData(this.vilContent);
+      }
+      const colors = getThemeColors(options.theme);
+
+      renderer.fillStyle = options.backgroundColor || colors.background;
+      renderer.fillRect(0, 0, width, totalHeight);
+
+      let y = 0;
+      for (const section of sections) {
+        renderer.fillStyle = colors.headerBackground;
+        renderer.fillRect(0, y, width, headerHeight - 8);
+        renderer.fillStyle = colors.headerText;
+        renderer.font = `bold ${styleConfig.fontSizes.header.title}px ${styleConfig.headerFontFamily}`;
+        renderer.textAlign = 'left';
+        renderer.fillText(section.title, 15, y + 28);
+        renderer.fillStyle = colors.borderNormal;
+        renderer.fillRect(0, y + headerHeight - 8, width, 1);
+        y += headerHeight;
+
+        renderer.fillStyle = colors.textNormal;
+        renderer.font = `${styleConfig.fontSizes.sub.normal + 4}px ${styleConfig.fontFamily}`;
+        for (const line of section.lines) {
+          renderer.fillText(line, 15, y + 20);
+          y += lineHeight;
+        }
+      }
+      svgStrings.push(renderer.toSVG());
+    }
+    return svgStrings;
+  }
+
   async generateComboListCanvas(options: RenderOptions, qualityScale: number): Promise<HTMLCanvasElement[]> {
     // コンボがない場合は空の配列を返す（画像を生成しない）
     if (this.combos.length === 0) {
@@ -1298,7 +1440,7 @@ export interface VialConfig {
     layout: KeymapLayer[];                     // レイヤー配列（-1は無効位置のみ）
     encoder_layout: string[][][];              // [layer][encoder][direction] 文字列のみ
     layout_options: number;
-    macro: string[][];                         // [macro_index][step] 文字列のみ
+    macro: unknown[][];                        // [macro_index][step] step は ["down"|"up"|"tap"|"delay"|"text", ...] の配列
     vial_protocol: number;
     via_protocol: number;
     tap_dance: TapDanceInfo[];                 // [tap_dance_index] 最後の要素のみ数値（タイミング）

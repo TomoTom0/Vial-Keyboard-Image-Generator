@@ -88,9 +88,13 @@ export class VialDataProcessor {
    * 特殊キーかどうかを判定（レイヤー操作系のみ）
    */
   private static isSpecialKey(keycode: string): boolean {
-    // TO, MO, LT, OSM のみ（レイヤー操作機能）
+    // レイヤー操作機能
     return keycode.startsWith('TO(') ||
            keycode.startsWith('MO(') ||
+           keycode.startsWith('TG(') ||
+           keycode.startsWith('DF(') ||
+           keycode.startsWith('TT(') ||
+           keycode.startsWith('OSL(') ||
            keycode.match(/^LT\d+\(/) ||  // LT1(XXX) 形式
            keycode.startsWith('OSM(');
   }
@@ -103,6 +107,15 @@ export class VialDataProcessor {
     if (keycode.startsWith('TD(')) {
       const match = keycode.match(/TD\((\d+)\)/);
       return match ? `TD(${match[1]})` : keycode;
+    }
+
+    // 複合モディファイア（HYPR / MEH / LCAG など）: 「接頭辞+内部キー」で表示
+    const combinedMatch = keycode.match(/^(HYPR|MEH|LCAG|RCAG|LCA|LSA|LCG|LSG|LAG|RAG|SGUI)\((.+)\)$/);
+    if (combinedMatch) {
+      const inner = combinedMatch[2];
+      const innerText = keyMapping[inner] || this.parseKeyCodeText(inner, keyMapping);
+      const prefix = combinedMatch[1] === 'HYPR' ? 'H+' : combinedMatch[1] === 'MEH' ? 'M+' : `${combinedMatch[1]}+`;
+      return `${prefix}${innerText}`;
     }
 
     // 全モディファイアパターンの処理（LSFT/RSFT/LCTL/RCTL/LALT/RALT/LGUI/RGUI）
@@ -159,6 +172,14 @@ export class VialDataProcessor {
     if (keycode.startsWith('MO(')) {
       const match = keycode.match(/MO\((\d+)\)/);
       return match ? `MO(${match[1]})` : keycode;
+    }
+
+    // TG / DF / TT / OSL - レイヤー操作（番号をそのまま表示）
+    for (const prefix of ['TG', 'DF', 'TT', 'OSL']) {
+      if (keycode.startsWith(`${prefix}(`)) {
+        const match = keycode.match(new RegExp(`${prefix}\\((\\d+)\\)`));
+        return match ? `${prefix}(${match[1]})` : keycode;
+      }
     }
     
     // LT - Layer Tap (LT1(XXX) 形式)
@@ -217,26 +238,32 @@ export class VialDataProcessor {
         const tdIndex = parseInt(match[1]);
         const tapDance = this.getTapDanceByIndex(tdIndex, config);
         if (tapDance) {
-          return new PhysicalButton(
-            rawKeycode,
-            tapDance.tap,
-            {
-              ...(tapDance.hold && { hold: tapDance.hold }),
-              ...(tapDance.double && { double: tapDance.double }),
-              ...(tapDance.taphold && { taphold: tapDance.taphold })
-            }
-          );
+          const subs: { hold?: VirtualButton; double?: VirtualButton; taphold?: VirtualButton } = {
+            ...(tapDance.hold && { hold: tapDance.hold }),
+            ...(tapDance.double && { double: tapDance.double }),
+            ...(tapDance.taphold && { taphold: tapDance.taphold })
+          };
+          let main = tapDance.tap;
+          // タップ側が KC_NO（表示テキストなし）の場合、メインが空だと
+          // サブテキストごと描画されずキーが空白になってしまう。
+          // 最初のサブ動作をメインに繰り上げて表示する。
+          if (!main.keyText) {
+            if (subs.hold) { main = subs.hold; delete subs.hold; }
+            else if (subs.double) { main = subs.double; delete subs.double; }
+            else if (subs.taphold) { main = subs.taphold; delete subs.taphold; }
+          }
+          return new PhysicalButton(rawKeycode, main, subs);
         }
       }
     }
     
-    // Layer Tap処理
+    // Layer Tap処理（内部キーは KC_ 形式に限らない: LSFT(KC_A) 等も対象）
     if (rawKeycode.match(/^LT\d+\(/)) {
-      const match = rawKeycode.match(/^LT(\d+)\(KC_(.+)\)$/);
+      const match = rawKeycode.match(/^LT(\d+)\((.+)\)$/);
       if (match) {
         const layerNum = match[1];
-        const baseKey = `KC_${match[2]}`;
-        
+        const baseKey = match[2];
+
         return new PhysicalButton(
           rawKeycode,
           this.createVirtualButton(baseKey),

@@ -72,6 +72,7 @@ import { useSettingsStore } from '../stores/settings'
 import { useVialStore } from '../stores/vial'
 import { useUiStore } from '../stores/ui'
 import { embedMetadataToPng } from '../utils/pngMetadata'
+import { decodeBase64ToText } from '../utils/base64'
 import { useResponsiveScale } from '../composables/useResponsiveScale'
 
 // レスポンシブスケールシステムを使用
@@ -153,7 +154,7 @@ const getVilFileContent = (): string | null => {
     try {
       if (vialStore.currentVial.content.startsWith('data:')) {
         const base64Content = vialStore.currentVial.content.split(',')[1]
-        return atob(base64Content)
+        return decodeBase64ToText(base64Content)
       }
       return vialStore.currentVial.content
     } catch (error) {
