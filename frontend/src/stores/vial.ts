@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
 import { convertVialConfig, getReplacedVialConfig, downloadVilFile } from '../utils/vilConverter'
+import { detectKeyboardStructure, findDroppedKeys } from '../utils/structureDetection'
+import { keyboardStructures } from '../utils/keyboardConfig'
 import { useSettingsStore } from './settings'
 import type { VialConfig, ParsedVial } from '../utils/types'
 
@@ -93,7 +95,46 @@ export const useVialStore = defineStore('vial', () => {
     
     vialFiles.value.unshift(vialData)
     selectedVialId.value = id
+
+    // キーボード構造の自動判定と、描画から落ちるキーの警告
+    applyStructureDetection(config)
+
     return id
+  }
+
+  // .vil の内容からキーボード構造を自動判定し、結果を保持する。
+  // 選択が「自動判定」のときだけ判定結果が描画に使われる（手動選択は上書きしない）。
+  // 実際に使う構造で描画位置のないキーが残る場合は、その件数を警告する。
+  const applyStructureDetection = (config: VialConfig) => {
+    const settingsStore = useSettingsStore()
+    const detected = detectKeyboardStructure(config)
+    settingsStore.setDetectedKeyboardStructure(detected)
+    const isAuto = settingsStore.keyboardStructure === 'auto'
+    const detectedName = detected
+      ? keyboardStructures.find(s => s.id === detected)?.displayName || detected
+      : null
+    const dropped = findDroppedKeys(config, settingsStore.effectiveKeyboardStructure)
+    if ((!isAuto || !detected) && dropped.length === 0) return
+
+    import('./ui').then(({ useUiStore }) => {
+      const uiStore = useUiStore()
+      if (isAuto && detected) {
+        uiStore.addToast({
+          type: 'success',
+          title: 'キーボード構造を自動判定しました',
+          message: `このファイルは ${detectedName} として読み込みます`,
+          timeout: 5000
+        })
+      }
+      if (dropped.length > 0) {
+        uiStore.addToast({
+          type: 'error',
+          title: '画像に表示されないキーがあります',
+          message: `${dropped.length} 個のキーに描画位置がありません（未対応の位置です）`,
+          timeout: 8000
+        })
+      }
+    })
   }
 
   // VILデータを削除
@@ -109,6 +150,10 @@ export const useVialStore = defineStore('vial', () => {
   // VILファイルを選択
   const selectVial = (id: string) => {
     selectedVialId.value = id
+    // 選択ファイルに合わせて自動判定の結果を更新する
+    const file = vialFiles.value.find(v => v.id === id)
+    const settingsStore = useSettingsStore()
+    settingsStore.setDetectedKeyboardStructure(file ? detectKeyboardStructure(file.config) : null)
   }
 
   // 言語変換を実行

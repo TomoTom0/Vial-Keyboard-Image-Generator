@@ -108,7 +108,7 @@ import FileHistory from './FileHistory.vue'
 import { useVialStore } from '../stores/vial'
 import { useSettingsStore } from '../stores/settings'
 import { useImagesStore } from '../stores/images'
-import { keyboardStructures } from '../utils/keyboardConfig'
+import { keyboardStructures, keyboardStructureOptions } from '../utils/keyboardConfig'
 
 const vialStore = useVialStore()
 const settingsStore = useSettingsStore()
@@ -123,6 +123,9 @@ const targetLanguage = ref(settingsStore.keyboardLanguage === 'japanese' ? 'engl
 const hasSelectedFile = computed(() => vialStore.selectedVialId && vialStore.selectedVialId !== 'sample')
 
 const selectedKeyboard = computed(() => {
+  if (settingsStore.keyboardStructure === 'auto') {
+    return '自動判定'
+  }
   const structure = keyboardStructures.find(s => s.id === settingsStore.keyboardStructure)
   return structure ? structure.displayName : ''
 })
@@ -143,7 +146,7 @@ const getLanguageName = (languageId: string) => {
 }
 
 const cycleKeyboard = (direction: number) => {
-  const keyboards = keyboardStructures
+  const keyboards = keyboardStructureOptions
   const currentIndex = keyboards.findIndex(k => k.id === settingsStore.keyboardStructure)
   let newIndex = (currentIndex + direction + keyboards.length) % keyboards.length
   settingsStore.setKeyboardStructure(keyboards[newIndex].id)

@@ -794,18 +794,23 @@ export class ParsedLayer {
   }
   
   calculateCanvasSize(): {width: number, height: number} {
-    // KEYBOARD_CONSTANTSを使用した統一計算式
-    const { keyWidth, keyHeight, keyGap, margin, unitX, unitY } = KEYBOARD_CONSTANTS;
+    const { margin } = KEYBOARD_CONSTANTS;
 
-    // 実際のキー配置に合わせた計算式（最右端はunitX * 13.5）
-    const contentWidth = unitX * 13.5 + keyWidth;
-    const contentHeight = unitY * 3.0 + keyHeight;
-    const baseImgWidth = Math.ceil(contentWidth + margin * 2);
-    const baseImgHeight = Math.ceil(contentHeight + margin * 2);
-
+    // 固定式ではなく、実際に配置されたキーの広がりから決める。
+    // 固定式（unitX * 13.5）では、それより広い/高いレイアウト
+    // （例: Corne W）の端のキーがキャンバス外に落ちてしまう。
+    if (this.buttons.length === 0) {
+      return { width: Math.ceil(margin * 2), height: Math.ceil(margin * 2) };
+    }
+    let maxRight = 0;
+    let maxBottom = 0;
+    for (const button of this.buttons) {
+      maxRight = Math.max(maxRight, button.drawPosition.x + button.drawPosition.width);
+      maxBottom = Math.max(maxBottom, button.drawPosition.y + button.drawPosition.height);
+    }
     return {
-      width: baseImgWidth,
-      height: baseImgHeight
+      width: Math.ceil(maxRight + margin),
+      height: Math.ceil(maxBottom + margin)
     };
   }
 
@@ -893,7 +898,8 @@ export class ParsedVial {
       version?: string;
     },
     public vilContent?: string,             // 元のVILファイルの内容（JSON文字列）
-    public keyboardStructureId?: string     // キーボード構造ID（オプション）
+    public keyboardStructureId?: string,    // キーボード構造ID（オプション）
+    public droppedKeys?: DroppedKey[]       // 描画位置がなく画像から落ちるキー（オプション）
   ) {}
   
   generateLayerCanvas(layerIndex: number, options: RenderOptions, qualityScale: number): HTMLCanvasElement {
@@ -936,6 +942,16 @@ export class ParsedVial {
   generateAllLayersCanvases(options: RenderOptions, qualityScale: number): HTMLCanvasElement[] {
     return this.layers.map(layer => this.generateLayerCanvas(layer.layerIndex, options, qualityScale));
   }
+
+  // ヘッダー／コンボ一覧など、レイヤー画像と幅を揃えるシートの画像幅。
+  // レイヤーのキャンバス幅（実配置から算出）の最大値に合わせる。
+  layoutImageWidth(): number {
+    if (this.layers.length === 0) {
+      const { keyWidth, margin, unitX } = KEYBOARD_CONSTANTS;
+      return Math.ceil(unitX * 13.5 + keyWidth + margin * 2);
+    }
+    return Math.max(...this.layers.map(layer => layer.calculateCanvasSize().width));
+  }
   
   generateLayoutHeaderCanvas(options: RenderOptions, qualityScale: number, label?: string): HTMLCanvasElement[] {
     const canvases: HTMLCanvasElement[] = [];
@@ -943,8 +959,7 @@ export class ParsedVial {
 
     // KEYBOARD_CONSTANTSを使用した統一計算式
     const { keyWidth, keyHeight, keyGap, margin, unitX, unitY } = KEYBOARD_CONSTANTS;
-    const baseContentWidth = unitX * 13.5 + keyWidth;
-    const baseImageWidth = Math.ceil(baseContentWidth + margin * 2);
+    const baseImageWidth = this.layoutImageWidth();
 
     // 1x, 2x, 3x の3つの幅倍率で生成
     for (let widthScale = 1; widthScale <= 3; widthScale++) {
@@ -1015,8 +1030,7 @@ export class ParsedVial {
 
     // KEYBOARD_CONSTANTSを使用した統一計算式
     const { keyWidth, keyHeight, keyGap, margin, unitX, unitY } = KEYBOARD_CONSTANTS;
-    const baseContentWidth = unitX * 13.5 + keyWidth;
-    const baseImageWidth = Math.ceil(baseContentWidth + margin * 2);
+    const baseImageWidth = this.layoutImageWidth();
 
     // 'LAYOUTS'テキストの正確な幅を測定（一時的なCanvasを使用）
     const measureCanvas = document.createElement('canvas');
@@ -1094,8 +1108,7 @@ export class ParsedVial {
     
     // KEYBOARD_CONSTANTSを使用した統一計算式
     const { keyWidth, keyHeight, keyGap, margin, unitX, unitY } = KEYBOARD_CONSTANTS;
-    const baseContentWidth = unitX * 13.5 + keyWidth;
-    const baseImageWidth = Math.ceil(baseContentWidth + margin * 2);
+    const baseImageWidth = this.layoutImageWidth();
     
     // 1x, 2x, 3x の3つの幅倍率で生成
     for (let widthScale = 1; widthScale <= 3; widthScale++) {
@@ -1163,8 +1176,7 @@ export class ParsedVial {
 
     // KEYBOARD_CONSTANTSを使用した統一計算式
     const { keyWidth, keyHeight, keyGap, margin, unitX, unitY } = KEYBOARD_CONSTANTS;
-    const baseContentWidth = unitX * 13.5 + keyWidth;
-    const baseImageWidth = Math.ceil(baseContentWidth + margin * 2);
+    const baseImageWidth = this.layoutImageWidth();
 
     // 1x, 2x, 3x の3つの幅倍率で生成
     for (let widthScale = 1; widthScale <= 3; widthScale++) {
@@ -1272,6 +1284,14 @@ export interface KeymapLayer {
 }
 
 // Vial設定の型定義（完全版）
+// 選択中のキーボード構造に描画位置がなく、画像から落ちるキー
+export interface DroppedKey {
+    layer: number;
+    row: number;
+    col: number;
+    keycode: string;
+}
+
 export interface VialConfig {
     version: number;
     uid: number;

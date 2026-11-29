@@ -23,12 +23,20 @@ export interface KeyboardStructure {
 // 利用可能なキーボード言語（生成されたデータを使用）
 export const keyboardLanguages: KeyboardLanguage[] = Object.values(KEYBOARD_LANGUAGES);
 
+// 構造選択で「自動判定」を表すID（実在する構造ではない）
+export const AUTO_STRUCTURE_ID = 'auto';
+
 // 利用可能なキーボード構造
 export const keyboardStructures: KeyboardStructure[] = [
   {
     id: 'corne_v4',
     name: 'corne_v4',
     displayName: 'Corne v4'
+  },
+  {
+    id: 'corne_w',
+    name: 'corne_w',
+    displayName: 'Corne W'
   },
   {
     id: 'cheapiano_v2',
@@ -52,6 +60,16 @@ export function setCurrentKeyboardLanguage(languageId: string): void {
   }
   setGeneratedCurrentKeyboardLanguage(languageId);
 }
+
+// UIの構造選択肢（先頭に「自動判定」を含む）
+export const keyboardStructureOptions: KeyboardStructure[] = [
+  {
+    id: AUTO_STRUCTURE_ID,
+    name: AUTO_STRUCTURE_ID,
+    displayName: '自動判定'
+  },
+  ...keyboardStructures
+];
 
 export function getCurrentStructure(): KeyboardStructure {
   const savedStructureId = typeof window !== 'undefined' ?

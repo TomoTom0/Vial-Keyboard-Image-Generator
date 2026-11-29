@@ -11,7 +11,14 @@ interface LanguageInfo {
 
 export const useSettingsStore = defineStore('settings', () => {
   const keyboardLanguage = ref(getCurrentKeyboardLanguage().id)
-  const keyboardStructure = ref('corne_v4') // Add keyboardStructure state
+  const keyboardStructure = ref('auto') // 構造の選択（'auto' = 自動判定、または構造ID）
+  const detectedKeyboardStructure = ref<string | null>(null) // 現在のファイルから自動判定された構造
+  // 実際に描画に使う構造: 手動選択があればそれ、自動判定なら判定結果（なければ corne_v4）
+  const effectiveKeyboardStructure = computed(() =>
+    keyboardStructure.value !== 'auto'
+      ? keyboardStructure.value
+      : detectedKeyboardStructure.value || 'corne_v4'
+  )
   const replaceRules = ref<ReplaceRule[]>([])
   const languageInfos = ref<LanguageInfo[]>([])
   const outputFormat = ref<'separated' | 'vertical' | 'rectangular'>('vertical')
@@ -50,6 +57,10 @@ export const useSettingsStore = defineStore('settings', () => {
 
   const setKeyboardStructure = (structureId: string) => {
     keyboardStructure.value = structureId
+  }
+
+  const setDetectedKeyboardStructure = (structureId: string | null) => {
+    detectedKeyboardStructure.value = structureId
   }
   
   // 置換ルールを設定（全体更新）
@@ -280,6 +291,9 @@ export const useSettingsStore = defineStore('settings', () => {
     keyboardLanguage,
     keyboardStructure, // Export new state
     setKeyboardStructure, // Export new action
+    detectedKeyboardStructure,
+    setDetectedKeyboardStructure,
+    effectiveKeyboardStructure,
     replaceRules,
     outputFormat,
     showLabels,

@@ -3,6 +3,7 @@ import type { VialConfig, KeyPosition, KeymapLayer } from './types';
 import { ParsedVial, ParsedLayer, PositionedPhysicalButton } from './types';
 import { VialDataProcessor } from './vialDataProcessor';
 import { KEYBOARD_LAYOUTS } from './keyboardConfig.generated';
+import { findDroppedKeys } from './structureDetection';
 
 /**
  * VIALデータを解析済み構造体に変換する処理クラス
@@ -24,6 +25,9 @@ export class ParsedVialProcessor {
     // レイヤー情報を解析
     const layers = ParsedVialProcessor.parseLayers(config, keyboardStructureId);
 
+    // 描画位置がなく画像から落ちるキーを記録（黙って消さない）
+    const droppedKeys = findDroppedKeys(config, keyboardStructureId);
+
     return new ParsedVial(
       config,
       tapDances,
@@ -35,7 +39,8 @@ export class ParsedVialProcessor {
         version: '1.0.0'
       },
       vilContent,
-      keyboardStructureId
+      keyboardStructureId,
+      droppedKeys
     );
   }
   

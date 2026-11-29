@@ -192,7 +192,7 @@ export const useImagesStore = defineStore('images', () => {
           const currentVial = vialStore.currentVial
           if (currentVial?.config) {
             // ParsedVialProcessor is now statically imported
-            const properParsedVial = ParsedVialProcessor.parseVialConfig(currentVial.config, settingsStore.keyboardStructure, currentVial.name)
+            const properParsedVial = ParsedVialProcessor.parseVialConfig(currentVial.config, settingsStore.effectiveKeyboardStructure, currentVial.name)
             await generateVialImagesFromParsed(properParsedVial, fileId)
           }
         }
@@ -200,14 +200,14 @@ export const useImagesStore = defineStore('images', () => {
         // サンプルファイルの場合のみ従来処理（ParsedVialを作成してから新方式を使用）
         try {
           // キーボード構造に応じたサンプルファイルを読み込む
-          const sampleConfig = await vialStore.loadSampleFile(settingsStore.keyboardStructure)
+          const sampleConfig = await vialStore.loadSampleFile(settingsStore.effectiveKeyboardStructure)
           if (!sampleConfig) {
-            throw new Error(`Sample file not found for keyboard structure: ${settingsStore.keyboardStructure}`)
+            throw new Error(`Sample file not found for keyboard structure: ${settingsStore.effectiveKeyboardStructure}`)
           }
 
           // サンプルファイルからもParsedVialを作成
           // ParsedVialProcessor is now statically imported
-          const sampleParsedVial = ParsedVialProcessor.parseVialConfig(sampleConfig, settingsStore.keyboardStructure, 'sample')
+          const sampleParsedVial = ParsedVialProcessor.parseVialConfig(sampleConfig, settingsStore.effectiveKeyboardStructure, 'sample')
 
           // ParsedVialベース生成を使用
           await generateVialImagesFromParsed(sampleParsedVial, 'sample')
@@ -223,7 +223,7 @@ export const useImagesStore = defineStore('images', () => {
           
           // その場でParsedVialを作成
           // ParsedVialProcessor is now statically imported
-          const onTheFlyParsedVial = ParsedVialProcessor.parseVialConfig(vialConfig, settingsStore.keyboardStructure, fileId)
+          const onTheFlyParsedVial = ParsedVialProcessor.parseVialConfig(vialConfig, settingsStore.effectiveKeyboardStructure, fileId)
           
           // ParsedVialベース生成を使用
           await generateVialImagesFromParsed(onTheFlyParsedVial, fileId)
@@ -1263,20 +1263,20 @@ ${combinedContent}
       if (currentVial) {
         // 現在のVialConfigからParsedVialを再作成（クラスメソッドを保持するため）
         // ParsedVialProcessor is now statically imported
-        const parsedVial = ParsedVialProcessor.parseVialConfig(currentVial.config, settingsStore.keyboardStructure, currentVial.name)
+        const parsedVial = ParsedVialProcessor.parseVialConfig(currentVial.config, settingsStore.effectiveKeyboardStructure, currentVial.name)
         await generateFinalOutputFromParsed(parsedVial)
       } else if (vialStore.selectedVialId === 'sample') {
         // サンプルファイルの場合のみ、ParsedVialを作成してから新方式を使用
         try {
           // キーボード構造に応じたサンプルファイルを読み込む
-          const sampleConfig = await vialStore.loadSampleFile(settingsStore.keyboardStructure)
+          const sampleConfig = await vialStore.loadSampleFile(settingsStore.effectiveKeyboardStructure)
           if (!sampleConfig) {
-            throw new Error(`Sample file not found for keyboard structure: ${settingsStore.keyboardStructure}`)
+            throw new Error(`Sample file not found for keyboard structure: ${settingsStore.effectiveKeyboardStructure}`)
           }
 
           // サンプルファイルからもParsedVialを作成
           // ParsedVialProcessor is now statically imported
-          const sampleParsedVial = ParsedVialProcessor.parseVialConfig(sampleConfig, settingsStore.keyboardStructure, 'sample')
+          const sampleParsedVial = ParsedVialProcessor.parseVialConfig(sampleConfig, settingsStore.effectiveKeyboardStructure, 'sample')
 
           // ParsedVialベース生成を使用
           await generateFinalOutputFromParsed(sampleParsedVial)
@@ -1292,7 +1292,7 @@ ${combinedContent}
           
           // その場でParsedVialを作成
           // ParsedVialProcessor is now statically imported
-          const onTheFlyParsedVial = ParsedVialProcessor.parseVialConfig(vialConfig, settingsStore.keyboardStructure, vialStore.selectedFileName)
+          const onTheFlyParsedVial = ParsedVialProcessor.parseVialConfig(vialConfig, settingsStore.effectiveKeyboardStructure, vialStore.selectedFileName)
           
           // ParsedVialベース生成を使用
           await generateFinalOutputFromParsed(onTheFlyParsedVial)
