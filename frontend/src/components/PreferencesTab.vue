@@ -121,6 +121,13 @@
 import { ref, computed } from 'vue'
 import { useUiStore } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
+import {
+  registerCustomStructure,
+  unregisterCustomStructure,
+  registerCustomKeymap,
+  unregisterCustomKeymap,
+  type LayoutPositions
+} from '../utils/keyboardConfig'
 
 const uiStore = useUiStore()
 const settingsStore = useSettingsStore()
@@ -137,6 +144,43 @@ const uploadedLanguages = ref<Array<{ name: string, data: any }>>([])
 const showHelp = ref(false)
 const helpTitle = ref('')
 const helpContent = ref('')
+
+// アップロードされた TSV を実際に生成へ反映する。
+// 以前は保存と成功表示だけで、どこからも参照されていなかった。
+const applyKeyboardLayout = (name: string, parsedData: any): boolean => {
+  const rows: any[] = parsedData?.data || []
+  const positions: LayoutPositions = {}
+  for (const row of rows) {
+    const vialRow = parseInt(row.vial_row)
+    const vialCol = parseInt(row.vial_col)
+    const x = parseFloat(row.canvas_x)
+    const y = parseFloat(row.canvas_y)
+    const width = parseFloat(row.canvas_width)
+    const height = parseFloat(row.canvas_height)
+    if ([vialRow, vialCol, x, y, width, height].some(v => Number.isNaN(v))) continue
+    if (!positions[vialRow]) positions[vialRow] = {}
+    positions[vialRow][vialCol] = { x, y, width, height, rotation: parseFloat(row.canvas_rotation) || 0 }
+  }
+  if (Object.keys(positions).length === 0) return false
+  registerCustomStructure(name, name, positions)
+  return true
+}
+
+const applyLanguageKeymap = (parsedData: any): number => {
+  const rows: any[] = parsedData?.data || []
+  const mapping: { [keycode: string]: string } = {}
+  for (const row of rows) {
+    if (row.keycode) mapping[row.keycode] = row.display ?? ''
+  }
+  if (Object.keys(mapping).length === 0) return 0
+  registerCustomKeymap(settingsStore.keyboardLanguage, mapping)
+  return Object.keys(mapping).length
+}
+
+const regeneratePreview = async () => {
+  const { useImagesStore } = await import('../stores/images')
+  await useImagesStore().generatePreviewImages()
+}
 
 // TSVアップロード機能
 const triggerKeyboardUpload = () => {
@@ -176,15 +220,21 @@ const handleKeyboardUpload = async (event: Event) => {
     // セッションストレージに保存
     saveToSessionStorage()
 
-    console.log('Keyboard layout uploaded:', name)
-    console.log('Parsed data:', parsedData)
-
-    // 成功通知
-    uiStore.addToast({
-      type: 'success',
-      title: 'Keyboard Layout Uploaded',
-      message: `Successfully uploaded ${file.name}`
-    })
+    // 構造として登録し、選択・自動判定・描画で使えるようにする
+    if (applyKeyboardLayout(name, parsedData)) {
+      await regeneratePreview()
+      uiStore.addToast({
+        type: 'success',
+        title: 'Keyboard Layout Registered',
+        message: `${name} is now available as a keyboard structure`
+      })
+    } else {
+      uiStore.addToast({
+        type: 'error',
+        title: 'Invalid Layout TSV',
+        message: 'No valid key positions were found in the file'
+      })
+    }
   } catch (error) {
     console.error('Failed to upload keyboard layout:', error)
     uiStore.addToast({
@@ -227,15 +277,22 @@ const handleLanguageUpload = async (event: Event) => {
     // セッションストレージに保存
     saveToSessionStorage()
 
-    console.log('Language keymap uploaded:', name)
-    console.log('Parsed data:', parsedData)
-
-    // 成功通知
-    uiStore.addToast({
-      type: 'success',
-      title: 'Language Keymap Uploaded',
-      message: `Successfully uploaded ${file.name}`
-    })
+    // 現在の言語のキーマップへ上書きとして適用する
+    const applied = applyLanguageKeymap(parsedData)
+    if (applied > 0) {
+      await regeneratePreview()
+      uiStore.addToast({
+        type: 'success',
+        title: 'Language Keymap Applied',
+        message: `${applied} keycodes applied to the current language (${settingsStore.keyboardLanguage})`
+      })
+    } else {
+      uiStore.addToast({
+        type: 'error',
+        title: 'Invalid Keymap TSV',
+        message: 'No keycode rows were found in the file'
+      })
+    }
   } catch (error) {
     console.error('Failed to upload language keymap:', error)
     uiStore.addToast({
@@ -267,6 +324,7 @@ const parseTSV = (text: string) => {
 // 削除機能
 const removeKeyboard = (name: string) => {
   uploadedKeyboards.value = uploadedKeyboards.value.filter(kb => kb.name !== name)
+  unregisterCustomStructure(name)
   saveToSessionStorage()
 
   uiStore.addToast({
@@ -278,6 +336,7 @@ const removeKeyboard = (name: string) => {
 
 const removeLanguage = (name: string) => {
   uploadedLanguages.value = uploadedLanguages.value.filter(lang => lang.name !== name)
+  unregisterCustomKeymap(settingsStore.keyboardLanguage)
   saveToSessionStorage()
 
   uiStore.addToast({
@@ -300,9 +359,11 @@ const loadFromSessionStorage = () => {
 
     if (savedKeyboards) {
       uploadedKeyboards.value = JSON.parse(savedKeyboards)
+      for (const kb of uploadedKeyboards.value) applyKeyboardLayout(kb.name, kb.data)
     }
     if (savedLanguages) {
       uploadedLanguages.value = JSON.parse(savedLanguages)
+      for (const lang of uploadedLanguages.value) applyLanguageKeymap(lang.data)
     }
   } catch (error) {
     console.error('Failed to load from session storage:', error)

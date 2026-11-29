@@ -76,7 +76,7 @@ const convertStatus = ref<{type: 'success' | 'error', message: string} | null>(n
 
 // storeの値を直接使用
 const selectedLayout = computed(() => settingsStore.keyboardLanguage)
-const targetLanguage = computed(() => settingsStore.keyboardLanguage === 'japanese' ? 'english' : 'japanese')
+const targetLanguage = computed(() => settingsStore.targetLanguage)
 
 const selectedKeyboard = computed(() => {
   if (settingsStore.keyboardStructure === 'auto') {
@@ -132,13 +132,9 @@ const cycleLanguage = (direction: number) => {
   handleLayoutChange()
 }
 
-// 変換対象言語を循環切り替え
+// 変換対象言語を循環切り替え（ストアの実選択を切り替える）
 const cycleTargetLanguage = (direction: number) => {
-  const languages = ['japanese', 'english']
-  const currentIndex = languages.indexOf(targetLanguage.value)
-  let newIndex = (currentIndex + direction) % languages.length
-  if (newIndex < 0) newIndex = languages.length - 1
-  targetLanguage.value = languages[newIndex]
+  settingsStore.cycleTargetLanguage(direction)
 }
 
 const handleConvert = async () => {

@@ -37,11 +37,11 @@
         <div class="format-group">
           <label class="format-label">Color Mode</label>
           <div class="format-nav">
-            <button class="format-nav-btn" @click="cycleDarkMode()">‹</button>
+            <button class="format-nav-btn" @click="cycleDarkMode(-1)">‹</button>
             <div class="format-current">
               <span class="format-name">{{ darkModeDisplayName }}</span>
             </div>
-            <button class="format-nav-btn" @click="cycleDarkMode()">›</button>
+            <button class="format-nav-btn" @click="cycleDarkMode(1)">›</button>
           </div>
         </div>
       </div>
@@ -161,8 +161,13 @@ const cycleHighlight = (direction: number) => {
   uiStore.debouncedGeneratePreview()
 }
 
-const cycleDarkMode = () => {
-  settingsStore.enableDarkMode = !settingsStore.enableDarkMode
+const cycleDarkMode = (direction: number) => {
+  // 2値だが、他の循環セレクタと同じく方向を受けて循環させる
+  const modes = [false, true]
+  const currentIndex = modes.indexOf(settingsStore.enableDarkMode)
+  let newIndex = (currentIndex + direction) % modes.length
+  if (newIndex < 0) newIndex = modes.length - 1
+  settingsStore.enableDarkMode = modes[newIndex]
   uiStore.debouncedGeneratePreview()
 }
 

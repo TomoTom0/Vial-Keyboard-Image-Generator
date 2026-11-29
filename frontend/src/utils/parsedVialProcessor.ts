@@ -2,7 +2,7 @@
 import type { VialConfig, KeyPosition, KeymapLayer } from './types';
 import { ParsedVial, ParsedLayer, PositionedPhysicalButton } from './types';
 import { VialDataProcessor } from './vialDataProcessor';
-import { KEYBOARD_LAYOUTS } from './keyboardConfig.generated';
+import { getStructurePositions } from './keyboardConfig';
 import { findDroppedKeys } from './structureDetection';
 
 /**
@@ -76,7 +76,7 @@ export class ParsedVialProcessor {
     const buttons: PositionedPhysicalButton[] = [];
 
     // キーボードレイアウトの位置情報を取得（TSV生成データを使用）
-    const keyPositions = KEYBOARD_LAYOUTS[keyboardStructureId]?.positions || KEYBOARD_LAYOUTS.corne_v4.positions;
+    const keyPositions = getStructurePositions(keyboardStructureId) || getStructurePositions('corne_v4')!;
 
     // レイヤーインデックスを取得（encoder_layout用）
     const layerIndex = config.layout.indexOf(layer);

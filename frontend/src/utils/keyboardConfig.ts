@@ -4,6 +4,7 @@
 import {
   KEYBOARD_LANGUAGES,
   KEYBOARD_MAPPINGS,
+  KEYBOARD_LAYOUTS,
   getCurrentKeyboardLanguage as getGeneratedCurrentKeyboardLanguage,
   setCurrentKeyboardLanguage as setGeneratedCurrentKeyboardLanguage,
   getKeyMapping as getGeneratedKeyMapping,
@@ -85,8 +86,63 @@ export function setCurrentKeyboardStructure(structureId: string): void {
   }
 }
 
-// 設定に基づいてキーマッピングを取得（generated関数を直接エクスポート）
-export { getKeyMapping } from './keyboardConfig.generated';
+// === ランタイム登録（Preferences の TSV アップロード用） ===
+// 以前はアップロードしても保存されるだけで、生成には一切使われていなかった。
+// ここに登録された構造・キーマップは、組み込みデータより優先して参照される。
+
+export interface LayoutPositionEntry {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
+export type LayoutPositions = { [row: number]: { [col: number]: LayoutPositionEntry } };
+
+const customStructures = new Map<string, { displayName: string; positions: LayoutPositions }>();
+const customKeymapOverrides = new Map<string, { [keycode: string]: string }>();
+
+export function registerCustomStructure(id: string, displayName: string, positions: LayoutPositions): void {
+  customStructures.set(id, { displayName, positions });
+  if (!keyboardStructures.some(s => s.id === id)) {
+    const entry = { id, name: id, displayName };
+    keyboardStructures.push(entry);
+    keyboardStructureOptions.push(entry);
+  }
+}
+
+export function unregisterCustomStructure(id: string): void {
+  if (!customStructures.delete(id)) return;
+  // 組み込み構造は一覧から消さない（同名で上書き登録していた場合のみ登録を解除）
+  if (!(id in KEYBOARD_LAYOUTS)) {
+    for (const list of [keyboardStructures, keyboardStructureOptions]) {
+      const idx = list.findIndex(s => s.id === id);
+      if (idx >= 0) list.splice(idx, 1);
+    }
+  }
+}
+
+// 構造IDから配置座標を引く（カスタム登録が優先、無ければ組み込み）
+export function getStructurePositions(structureId: string): LayoutPositions | undefined {
+  const custom = customStructures.get(structureId);
+  if (custom) return custom.positions;
+  return KEYBOARD_LAYOUTS[structureId]?.positions as LayoutPositions | undefined;
+}
+
+export function registerCustomKeymap(languageId: string, mapping: { [keycode: string]: string }): void {
+  customKeymapOverrides.set(languageId, { ...customKeymapOverrides.get(languageId), ...mapping });
+}
+
+export function unregisterCustomKeymap(languageId: string): void {
+  customKeymapOverrides.delete(languageId);
+}
+
+// 設定に基づいてキーマッピングを取得（カスタム上書きをマージ）
+export function getKeyMapping(languageId: string): { [key: string]: string } {
+  const base = getGeneratedKeyMapping(languageId);
+  const overrides = customKeymapOverrides.get(languageId);
+  return overrides ? { ...base, ...overrides } : base;
+}
 
 // getSpecialKeys関数は廃止 - keyMappingに統一
 
