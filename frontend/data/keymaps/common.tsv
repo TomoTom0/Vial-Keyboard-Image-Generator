@@ -138,3 +138,74 @@ KC_BTN2	MB2		Mouse button 2 (alias)
 KC_BTN3	MB3		Mouse button 3 (alias)
 KC_BTN4	MB4		Mouse button 4 (alias)
 KC_BTN5	MB5		Mouse button 5 (alias)
+KC_BSPC	Bksp		Backspace key (Vial alias)
+KC_ENT	Enter		Enter key (Vial alias)
+KC_SPC	Space		Space bar (Vial alias)
+KC_DEL	Del		Delete key (Vial alias)
+KC_INS	Ins		Insert key (Vial alias)
+KC_CAPS	Caps		Caps Lock (Vial alias)
+KC_PSCR	PrtScr		Print Screen (Vial alias)
+KC_LCTL	LCtrl		Left Control (Vial alias)
+KC_RCTL	RCtrl		Right Control (Vial alias)
+KC_LSFT	LShift		Left Shift (Vial alias)
+KC_RSFT	RShift		Right Shift (Vial alias)
+KC_MINS	-	_	Minus/Underscore (Vial alias)
+KC_EQL	=	+	Equal/Plus (Vial alias)
+KC_LBRC	[	{	Left bracket (Vial alias)
+KC_RBRC	]	}	Right bracket (Vial alias)
+KC_SCLN	;	:	Semicolon/Colon (Vial alias)
+KC_QUOT	'	"	Quote/Double quote (Vial alias)
+KC_GRV	`	~	Grave/Tilde (Vial alias)
+KC_COMM	,	<	Comma/Less than (Vial alias)
+KC_SLSH	/	?	Slash/Question mark (Vial alias)
+KC_BSLS	\	|	Backslash/Pipe (Vial alias)
+KC_PGDOWN	PgDn		Page Down (Vial alias)
+KC_NLCK	NumLk		Num Lock
+KC_SLCK	ScrLk		Scroll Lock
+KC_PAUS	Pause		Pause
+KC_F13	F13		Function key F13
+KC_F14	F14		Function key F14
+KC_F15	F15		Function key F15
+KC_F16	F16		Function key F16
+KC_F17	F17		Function key F17
+KC_F18	F18		Function key F18
+KC_F19	F19		Function key F19
+KC_F20	F20		Function key F20
+KC_F21	F21		Function key F21
+KC_F22	F22		Function key F22
+KC_F23	F23		Function key F23
+KC_F24	F24		Function key F24
+KC_MUTE	Mute		Audio mute
+KC_VOLU	Vol+		Volume up
+KC_VOLD	Vol-		Volume down
+KC_MPLY	Play		Media play/pause
+KC_MSTP	Stop		Media stop
+KC_MNXT	Next		Media next track
+KC_MPRV	Prev		Media previous track
+KC_AUDIO_MUTE	Mute		Audio mute
+KC_AUDIO_VOL_UP	Vol+		Volume up
+KC_AUDIO_VOL_DOWN	Vol-		Volume down
+KC_MEDIA_PLAY_PAUSE	Play		Media play/pause
+KC_MEDIA_STOP	Stop		Media stop
+KC_MEDIA_NEXT_TRACK	Next		Media next track
+KC_MEDIA_PREV_TRACK	Prev		Media previous track
+KC_BRIU	Bri+		Brightness up
+KC_BRID	Bri-		Brightness down
+KC_SYSTEM_POWER	Power		System power
+KC_SYSTEM_SLEEP	Sleep		System sleep
+KC_SYSTEM_WAKE	Wake		System wake
+KC_WWW_HOME	WWW		WWW home
+KC_WWW_BACK	Back		WWW back
+KC_WWW_FORWARD	Fwd		WWW forward
+QK_BOOT	Boot		Bootloader
+RGB_TOG	RGB		RGB toggle
+RGB_MOD	RGB+		RGB mode forward
+RGB_RMOD	RGB-		RGB mode reverse
+RGB_HUI	Hue+		RGB hue increase
+RGB_HUD	Hue-		RGB hue decrease
+RGB_SAI	Sat+		RGB saturation increase
+RGB_SAD	Sat-		RGB saturation decrease
+RGB_VAI	Val+		RGB value increase
+RGB_VAD	Val-		RGB value decrease
+RGB_SPI	Spd+		RGB speed increase
+RGB_SPD	Spd-		RGB speed decrease

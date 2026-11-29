@@ -56,6 +56,7 @@ import { useVialStore } from '../stores/vial'
 import { useUiStore } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
 import { extractMetadataFromPng } from '../utils/pngMetadata'
+import { encodeTextToBase64DataUrl } from '../utils/base64'
 
 const vialStore = useVialStore()
 const uiStore = useUiStore()
@@ -222,7 +223,7 @@ const handleYtvilPngFile = async (file: File) => {
   originalName = originalName + '.vil'
   
   // VialStoreにVIL設定を保存
-  const base64Content = `data:application/octet-stream;base64,${btoa(metadata.vilConfig)}`
+  const base64Content = encodeTextToBase64DataUrl(metadata.vilConfig)
   const newId = vialStore.addVialData(originalName, vilConfig, base64Content)
 
   // 既存の画像をクリア（同名ファイル上書き対応）
@@ -241,7 +242,13 @@ const handleYtvilPngFile = async (file: File) => {
       settingsStore.enableDarkMode = savedSettings.theme === 'dark'
       settingsStore.showHeader = savedSettings.showHeader ?? true
       settingsStore.showCombos = savedSettings.showCombos ?? true
-      settingsStore.highlightEnabled = savedSettings.highlightEnabled ?? true
+      // highlightEnabled は読み取り専用の導出値なので、実体である
+      // highlightLevel 側を書き換える（以前は代入が無効で復元されていなかった）
+      if (savedSettings.highlightEnabled !== undefined) {
+        settingsStore.highlightLevel = savedSettings.highlightEnabled
+          ? (settingsStore.highlightLevel > 10 ? settingsStore.highlightLevel : 30)
+          : 10
+      }
       
       if (savedSettings.layerSelection) {
         settingsStore.layerSelection = savedSettings.layerSelection
