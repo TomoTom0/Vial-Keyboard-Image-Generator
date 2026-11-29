@@ -4,8 +4,7 @@
 // 「有効なキーコードのうち、描画位置がなく落ちるキー」の数を数え、
 // 最も落下が少ない構造をそのファイルの構造とみなす。
 import type { VialConfig, DroppedKey } from './types';
-import { KEYBOARD_LAYOUTS } from './keyboardConfig.generated';
-import { keyboardStructures } from './keyboardConfig';
+import { keyboardStructures, getStructurePositions } from './keyboardConfig';
 
 export type { DroppedKey };
 
@@ -21,7 +20,7 @@ function isEmptyKeycode(keycode: unknown): boolean {
  * エンコーダー（vial_row 100-109）も対象に含める。
  */
 export function findDroppedKeys(config: VialConfig, structureId: string): DroppedKey[] {
-  const positions = KEYBOARD_LAYOUTS[structureId]?.positions;
+  const positions = getStructurePositions(structureId);
   if (!positions || !config.layout) return [];
 
   const dropped: DroppedKey[] = [];

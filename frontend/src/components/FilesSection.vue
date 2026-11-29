@@ -170,7 +170,7 @@ const fetchFromKeyboard = async () => {
 // Convert Vial 関連の状態
 const isConverting = ref(false)
 const convertStatus = ref<{type: 'success' | 'error', message: string} | null>(null)
-const targetLanguage = ref(settingsStore.keyboardLanguage === 'japanese' ? 'english' : 'japanese')
+const targetLanguage = computed(() => settingsStore.targetLanguage)
 
 // Computed properties
 const hasSelectedFile = computed(() => vialStore.selectedVialId && vialStore.selectedVialId !== 'sample')
@@ -215,10 +215,7 @@ const cycleLanguage = (direction: number) => {
 }
 
 const cycleTargetLanguage = (direction: number) => {
-  const languages = ['japanese', 'english']
-  const currentIndex = languages.indexOf(targetLanguage.value)
-  const newIndex = (currentIndex + direction + languages.length) % languages.length
-  targetLanguage.value = languages[newIndex]
+  settingsStore.cycleTargetLanguage(direction)
 }
 
 const downloadSelectedFile = async () => {

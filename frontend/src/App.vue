@@ -148,7 +148,7 @@ onUnmounted(() => {
             <div class="workspace-generate">
               <button
                 class="workspace-generate-btn"
-                :disabled="vialStore.selectedVialId === 'sample'"
+                :disabled="!vialStore.selectedVialId || vialStore.selectedVialId === 'sample'"
                 @click="imagesStore.generateFinalOutputImages"
               >
                 Generate
