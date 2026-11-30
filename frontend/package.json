@@ -5,16 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run generate-mappings && npm run generate-styles && vite build",
+    "build": "pnpm run generate-mappings && pnpm run generate-styles && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "generate-mappings": "node scripts/generate-keyboard-mappings.cjs",
     "generate-styles": "node scripts/generate-styles.cjs",
-    "deploy": "wrangler pages deploy dist",
-    "deploy:prod": "npm run build && dotenv -e ../.env -- wrangler pages deploy dist --commit-dirty=true --commit-message='Deploy production build'",
-    "pretest": "npm run generate-mappings && npm run generate-styles"
+    "deploy": "pnpm exec wrangler pages deploy dist",
+    "deploy:prod": "pnpm run build && dotenv -e ../.env -- pnpm exec wrangler pages deploy dist --commit-dirty=true --commit-message='Deploy production build'",
+    "pretest": "pnpm run generate-mappings && pnpm run generate-styles"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.4",
@@ -44,6 +44,8 @@
     "typescript": "~5.8.3",
     "vite": "^7.1.2",
     "vitest": "^3.2.4",
-    "vue-tsc": "^3.0.5"
-  }
+    "vue-tsc": "^3.0.5",
+    "wrangler": "^4.169.1"
+  },
+  "packageManager": "pnpm@10.34.9"
 }
