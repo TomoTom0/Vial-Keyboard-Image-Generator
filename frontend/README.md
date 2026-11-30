@@ -27,20 +27,20 @@ KC_2	2	@	Number 2 (US layout)
 
 ```bash
 # キーマッピングを生成
-npm run generate-mappings
+pnpm generate-mappings
 
 # ビルド（自動的にマッピング生成を含む）
-npm run build
+pnpm build
 
 # 開発サーバー起動
-npm run dev
+pnpm dev
 ```
 
 ### 新しい言語配列の追加
 
 1. `data/keymaps/newlang.tsv`を作成
 2. `scripts/generate-keyboard-mappings.cjs`に言語設定を追加
-3. `npm run generate-mappings`を実行
+3. `pnpm generate-mappings`を実行
 
 ### 生成されるファイル
 

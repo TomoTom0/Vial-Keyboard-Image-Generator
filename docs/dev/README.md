@@ -35,18 +35,18 @@ Vial Keyboard Image Generatorの開発者向けドキュメント一覧です。
 git clone https://github.com/TomoTom0/Vial-Keyboard-Image-Generator.git
 cd Vial-Keyboard-Image-Generator
 cd frontend
-npm install
+pnpm install
 ```
 
 ### 2. 開発開始
 ```bash
-npm run dev
+pnpm dev
 # http://localhost:5173
 ```
 
 ### 3. ビルド・デプロイ
 ```bash
-npm run build        # ビルド
+pnpm build        # ビルド
 ./scripts/deploy.sh  # デプロイ（プロジェクトルートで実行）
 ```
 
@@ -101,14 +101,14 @@ Vial-Keyboard-Image-Generator/
 
 ```bash
 cd frontend
-npm run generate-mappings
+pnpm generate-mappings
 ```
 
 このコマンドを実行しないと、TSVファイルへの変更がアプリケーションに反映されません。
 
 - **編集対象**: `common.tsv`, `english.tsv`, `japanese.tsv`, `corne_v4.tsv`, `cheapiano_v2.tsv` など
 - **生成ファイル**: `src/utils/keyboardConfig.generated.ts`
-- **自動実行**: `npm run build` 実行時には自動的に生成されます
+- **自動実行**: `pnpm build` 実行時には自動的に生成されます
 
 ### 新しいキーボードレイアウト追加
 
@@ -133,7 +133,7 @@ vial_row	vial_col	layout_row	layout_col	canvas_x	canvas_y	canvas_width	canvas_he
 #### 2. 自動生成実行
 ```bash
 cd frontend
-npm run generate-mappings
+pnpm generate-mappings
 ```
 
 #### 3. 確認
@@ -165,7 +165,7 @@ KC_SCLN	;	:	Semicolon/Colon
 #### 3. 自動生成実行
 ```bash
 cd frontend
-npm run generate-mappings
+pnpm generate-mappings
 ```
 
 #### 4. UI追加
@@ -183,7 +183,7 @@ npm run generate-mappings
 
 ### 開発環境のトラブル
 - [セットアップガイド](./setup.md) の「よくある開発課題」を参照
-- Node.js/npm のバージョン確認
+- Node.js/pnpm のバージョン確認
 
 ### デプロイ問題
 - [デプロイメントガイド](./deployment.md) の「トラブルシューティング」を参照
@@ -207,10 +207,10 @@ npm run generate-mappings
 npx vue-tsc --noEmit
 
 # ビルドサイズ分析
-npm run build && du -sh frontend/dist/*
+pnpm build && du -sh frontend/dist/*
 
 # 依存関係更新
-npm update && npm audit
+pnpm update && pnpm audit
 ```
 
 ## リソース

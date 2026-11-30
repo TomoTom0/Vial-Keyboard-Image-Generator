@@ -23,7 +23,7 @@
 ### 1. 開発サーバー起動
 ```bash
 cd frontend
-npm run dev
+pnpm dev
 # http://localhost:5173 で確認
 ```
 
@@ -54,7 +54,7 @@ npm run dev
 
 **キーボード選択が表示されない場合**:
 - ブラウザの開発者ツールでコンソールエラーを確認
-- `npm run generate-mappings` でマッピングファイル再生成
+- `pnpm generate-mappings` でマッピングファイル再生成
 
 **画像が正しく生成されない場合**:
 - localStorage をクリアして初期状態で再テスト

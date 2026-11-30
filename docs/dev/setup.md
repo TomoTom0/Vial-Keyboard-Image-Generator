@@ -8,7 +8,7 @@ Vial Keyboard Image Generatorの開発環境構築手順を記載します。
 
 ### 必要なソフトウェア
 - **Node.js** 18.0.0以上
-- **npm** 9.0.0以上
+- **pnpm** 10以上
 - **Git** 2.30.0以上
 
 ### 推奨開発環境
@@ -28,7 +28,7 @@ cd Vial-Keyboard-Image-Generator
 
 ```bash
 cd frontend
-npm install
+ppnpm install
 ```
 
 ### 3. 環境変数設定（オプション）
@@ -47,7 +47,7 @@ cp .env.example .env
 
 ```bash
 cd frontend
-npm run dev
+pnpm dev
 ```
 
 アクセス: http://localhost:5173
@@ -94,7 +94,7 @@ git checkout -b feature/new-feature
 
 # 開発サーバー起動
 cd frontend
-npm run dev
+pnpm dev
 
 # コード編集...
 # ブラウザで動作確認
@@ -104,8 +104,8 @@ npm run dev
 
 ```bash
 cd frontend
-npm run build
-npm run preview
+pnpm build
+pnpm preview
 ```
 
 ### 3. コミット
@@ -122,7 +122,7 @@ git push origin feature/new-feature
 
 ```bash
 cd frontend
-npm run generate-mappings
+pnpm generate-mappings
 ```
 
 生成されるファイル: `src/utils/keyboardConfig.generated.ts`
@@ -131,7 +131,7 @@ npm run generate-mappings
 
 ```bash
 cd frontend
-npm run generate-styles
+pnpm generate-styles
 ```
 
 生成されるファイル: `src/utils/styleConfig.generated.ts`
@@ -230,7 +230,7 @@ store.data.value = newData
 
 ```bash
 cd frontend
-npm run build
+pnpm build
 npx vite-bundle-analyzer dist
 ```
 
@@ -289,11 +289,11 @@ const HeavyComponent = defineAsyncComponent(() => import('./HeavyComponent.vue')
 
 ```bash
 # 依存関係のセキュリティチェック
-npm audit
+pnpm audit
 
 # 古い依存関係の確認
-npm outdated
+pnpm outdated
 
 # キャッシュクリア
-npm run build && rm -rf frontend/dist
+pnpm build && rm -rf frontend/dist
 ```
