@@ -10,7 +10,7 @@ Vial Keyboard Image GeneratorのCloudflare Pagesへのデプロイ手順とメ�
 
 ### 必要なツール
 - **Node.js** 18.0.0以上
-- **npm** 9.0.0以上
+- **pnpm** 10以上
 - **Wrangler CLI** 4.36.0以上
 
 ### 環境変数
@@ -41,7 +41,7 @@ NODE_ENV=development
 
 このスクリプトは以下を自動実行します：
 1. 環境変数の読み込み (`.env`)
-2. フロントエンドのビルド (`npm run build`)
+2. フロントエンドのビルド (`pnpm build`)
 3. Cloudflare Pagesへのデプロイ (`wrangler pages deploy`)
 
 ### 2. 手動デプロイ
@@ -50,7 +50,7 @@ NODE_ENV=development
 
 ```bash
 cd frontend
-npm run build
+pnpm build
 ```
 
 #### Step 2: デプロイ
@@ -65,10 +65,10 @@ npx wrangler pages deploy dist --project-name ytomo-vial-kb-to-image
 
 ```bash
 # 1. キーボードマッピング生成
-npm run generate-mappings
+pnpm generate-mappings
 
 # 2. スタイル設定生成
-npm run generate-styles
+pnpm generate-styles
 
 # 3. Viteビルド
 vite build
@@ -83,7 +83,7 @@ vite build
 ### ローカル開発環境
 ```bash
 cd frontend
-npm run dev
+pnpm dev
 # http://localhost:5173 (ポートが使用中の場合は自動的に別ポートが選択されます)
 ```
 
@@ -129,8 +129,8 @@ Error: Build failed
 ```bash
 cd frontend
 rm -rf node_modules package-lock.json
-npm install
-npm run build
+ppnpm install
+pnpm build
 ```
 
 #### 3. デプロイサイズエラー
@@ -142,7 +142,7 @@ Error: Too many files
 ```bash
 cd frontend
 rm -rf dist
-npm run build
+pnpm build
 ls -la dist/
 ```
 
@@ -165,19 +165,19 @@ npx wrangler pages deployment tail
 #### 1. 依存関係の更新
 ```bash
 cd frontend
-npm update
-npm audit fix
+pnpm update
+pnpm audit fix
 ```
 
 #### 2. Wranglerの更新
 ```bash
-npm install -g wrangler@latest
+pnpm update wrangler  # wranglerはdevDependenciesに含まれるため、グローバル導入は不要
 ```
 
 #### 3. セキュリティチェック
 ```bash
 cd frontend
-npm audit
+pnpm audit
 ```
 
 ### バックアップ
@@ -193,15 +193,15 @@ npm audit
 ### 開発環境
 ```bash
 cd frontend
-npm run dev
+pnpm dev
 # http://localhost:5173
 ```
 
 ### プレビュー環境
 ```bash
 cd frontend
-npm run build
-npm run preview
+pnpm build
+pnpm preview
 # http://localhost:4173
 ```
 
@@ -215,7 +215,7 @@ npm run preview
 ### ビルドサイズ監視
 ```bash
 cd frontend
-npm run build
+pnpm build
 
 # ファイルサイズ確認
 du -sh dist/*

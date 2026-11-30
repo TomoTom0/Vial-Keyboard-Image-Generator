@@ -117,7 +117,7 @@
 
 ### 前提条件
 - Node.js 18以上
-- npm または yarn
+- pnpm
 
 ### ローカル開発
 
@@ -130,10 +130,10 @@ cd Vial-Keyboard-Image-Generator
 cd frontend
 
 # 依存関係をインストール
-npm install
+ppnpm install
 
 # 開発サーバーを起動
-npm run dev
+pnpm dev
 ```
 
 開発サーバーは `http://localhost:5173` で起動します。
@@ -142,13 +142,13 @@ npm run dev
 
 ```bash
 # ユニットテストを実行
-npm test
+ppnpm test
 
 # テストをウォッチモードで実行
-npm run test:ui
+ppnpm test:ui
 
 # カバレッジレポートを生成
-npm run test:coverage
+ppnpm test:coverage
 ```
 
 **テストスイート統計:**
@@ -161,10 +161,10 @@ npm run test:coverage
 
 ```bash
 # プロダクションビルド
-npm run build
+pnpm build
 
 # ビルド結果をプレビュー
-npm run preview
+pnpm preview
 ```
 
 ## 🚢 デプロイ
@@ -177,7 +177,7 @@ npm run preview
 2. 「Create a project」を選択
 3. GitHubリポジトリを接続
 4. ビルド設定:
-   - **Build command**: `npm run build`
+   - **Build command**: `pnpm build`
    - **Build output directory**: `frontend/dist`
    - **Root directory**: `frontend`
 
@@ -199,7 +199,7 @@ cp .env.sample .env
 
 ```bash
 cd frontend
-npm run build
+pnpm build
 npx wrangler pages deploy dist --project-name=your-project-name
 ```
 

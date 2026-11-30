@@ -340,7 +340,7 @@ export const generateNewFormatImages = () => {
 ### 3. 新しい言語対応
 ```typescript
 // data/keymaps/ に新しい言語マッピングを追加
-// npm run generate-mappings で自動生成
+// pnpm generate-mappings で自動生成
 ```
 
 ## 今後の改善予定
