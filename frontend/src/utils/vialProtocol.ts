@@ -53,9 +53,30 @@ function readU32LE(data: Uint8Array, offset: number): number {
   return (data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24)) >>> 0
 }
 
+/**
+ * VIA コマンドの応答確認付きリクエスト。
+ * ファームウェア (via.c) は受信バッファをそのまま返すため、VIA コマンドでは
+ * 応答の先頭バイトがコマンドと一致する。一致しない場合は、遅れて届いた
+ * 別リクエストの応答を拾った可能性があるため、1 回だけ送り直す。
+ * それでも一致しなければ、誤った内容でファイルを組み立てる前に止める。
+ */
+async function requestViaChecked(
+  transport: HidTransport,
+  requestBytes: number[],
+): Promise<Uint8Array> {
+  const command = requestBytes[0]
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await transport.request(makeRequest(...requestBytes))
+    if (response[0] === command) return response
+  }
+  throw new Error(
+    'キーボードからの応答がリクエストと一致しませんでした。接続し直してから再試行してください',
+  )
+}
+
 /** VIA プロトコルバージョン (応答バイト 1-2 の BE u16) */
 export async function getViaProtocolVersion(transport: HidTransport): Promise<number> {
-  const response = await transport.request(makeRequest(VIA_GET_PROTOCOL_VERSION))
+  const response = await requestViaChecked(transport, [VIA_GET_PROTOCOL_VERSION])
   return readU16BE(response, 1)
 }
 
@@ -74,7 +95,7 @@ export async function getKeyboardId(
 
 /** VIA dynamic keymap: レイヤー数 */
 export async function getLayerCount(transport: HidTransport): Promise<number> {
-  const response = await transport.request(makeRequest(VIA_DYNAMIC_GET_LAYER_COUNT))
+  const response = await requestViaChecked(transport, [VIA_DYNAMIC_GET_LAYER_COUNT])
   return response[1]
 }
 
@@ -87,9 +108,12 @@ async function fetchBuffer(
   const out = new Uint8Array(totalSize)
   for (let offset = 0; offset < totalSize; offset += BUFFER_CHUNK_SIZE) {
     const size = Math.min(BUFFER_CHUNK_SIZE, totalSize - offset)
-    const response = await transport.request(
-      makeRequest(command, (offset >> 8) & 0xff, offset & 0xff, size),
-    )
+    const response = await requestViaChecked(transport, [
+      command,
+      (offset >> 8) & 0xff,
+      offset & 0xff,
+      size,
+    ])
     out.set(response.subarray(4, 4 + size), offset)
   }
   return out
@@ -106,12 +130,12 @@ export async function getKeymapBuffer(
 }
 
 export async function getMacroCount(transport: HidTransport): Promise<number> {
-  const response = await transport.request(makeRequest(VIA_MACRO_GET_COUNT))
+  const response = await requestViaChecked(transport, [VIA_MACRO_GET_COUNT])
   return response[1]
 }
 
 export async function getMacroBufferSize(transport: HidTransport): Promise<number> {
-  const response = await transport.request(makeRequest(VIA_MACRO_GET_BUFFER_SIZE))
+  const response = await requestViaChecked(transport, [VIA_MACRO_GET_BUFFER_SIZE])
   return readU16BE(response, 1)
 }
 
@@ -458,6 +482,13 @@ export async function fetchVilConfig(
   const viaProtocol = await getViaProtocolVersion(transport)
   const { vialProtocol, uid } = await getKeyboardId(transport)
   const layerCount = await getLayerCount(transport)
+  if (layerCount < 1 || layerCount > 24) {
+    // 0 や異常値は、デバイスが応答していない／対象外のデバイスを選んだ
+    // 可能性が高い。空のファイルを組み立てて成功扱いにしない。
+    throw new Error(
+      `レイヤー数が取得できませんでした（応答値: ${layerCount}）。キーボードが接続・応答しているか、選択したデバイスが正しいかを確認してください`,
+    )
+  }
 
   const definition = await getKeyboardDefinition(transport, options.decompress)
   const rows = definition?.rows ?? options.rows
