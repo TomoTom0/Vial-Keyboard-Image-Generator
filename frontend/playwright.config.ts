@@ -9,7 +9,7 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
   },
   webServer: {
-    command: 'pnpm build && pnpm preview --port 4173',
+    command: './node_modules/.bin/vite build && ./node_modules/.bin/vite preview --port 4173',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
