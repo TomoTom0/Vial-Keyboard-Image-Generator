@@ -307,8 +307,10 @@ const handleConvert = async () => {
 .file-upload-section {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 15px;
+  min-width: 0;
 }
 
 .file-quick-actions {
@@ -331,7 +333,8 @@ const handleConvert = async () => {
   transition: all 0.2s ease;
   background: #ffffff;
   color: #333;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-width: 0;
   white-space: nowrap;
 
   &:hover:not(:disabled) {

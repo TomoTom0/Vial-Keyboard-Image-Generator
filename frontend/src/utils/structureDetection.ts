@@ -39,6 +39,12 @@ export function findDroppedKeys(config: VialConfig, structureId: string): Droppe
   });
 
   // エンコーダー: encoder_layout[layer][index] = [cw, ccw]、vial_row = 100 + index
+  // 構造がエンコーダー位置を1つも持たない場合、その機種に物理エンコーダーは
+  // 無く、.vil 側の encoder_layout は実在しないスロットへの割り当てなので
+  // 「表示されないキー」には数えない（Corne v4 等で 32 件と誤報になる）
+  const structureHasEncoder = Object.keys(positions).some((row) => parseInt(row) >= 100);
+  if (!structureHasEncoder) return dropped;
+
   config.encoder_layout?.forEach((encoderLayer, layerIndex) => {
     encoderLayer?.forEach((encoderData, encoderIndex) => {
       if (!encoderData) return;

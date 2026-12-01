@@ -198,6 +198,8 @@ onMounted(() => {
 .sidebar-content {
   padding: 20px;
   height: auto;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .sidebar-section {

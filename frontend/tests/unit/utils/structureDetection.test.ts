@@ -64,6 +64,27 @@ describe('structureDetection', () => {
     expect(findDroppedKeys(config, 'corne_w')).toHaveLength(0)
   })
 
+  it('物理エンコーダーのない構造では encoder_layout を落下に数えない', () => {
+    // Corne v4 の .vil には encoder_layout に RGB 割り当てが入っているが、
+    // 実機にエンコーダーはないため「表示されないキー」ではない
+    const config = {
+      layout: [{ 0: ['KC_Q', 'KC_W', 'KC_E', 'KC_R', 'KC_T', 'KC_Y', 'KC_U'] }],
+      encoder_layout: [[['RGB_MOD', 'RGB_RMOD'], ['RGB_HUI', 'RGB_HUD']]],
+    } as unknown as VialConfig
+    expect(findDroppedKeys(config, 'corne_v4')).toHaveLength(0)
+  })
+
+  it('エンコーダー位置を持つ構造では、位置のないエンコーダー割り当てを落下に数える', () => {
+    // cheapiano_v2 はエンコーダー 0 の位置だけを持つ。index 3 は位置がない
+    const config = {
+      layout: [{}],
+      encoder_layout: [[['KC_A', 'KC_B'], ['KC_NO', 'KC_NO'], ['KC_NO', 'KC_NO'], ['KC_C', 'KC_D']]],
+    } as unknown as VialConfig
+    const dropped = findDroppedKeys(config, 'cheapiano_v2')
+    expect(dropped).toHaveLength(2)
+    expect(dropped[0]).toMatchObject({ row: 103 })
+  })
+
   it('全て空のレイアウトは同点になるため判定しない', () => {
     const config = {
       layout: [{ 0: ['KC_NO', 'KC_NO'] }],
