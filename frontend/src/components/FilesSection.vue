@@ -124,7 +124,7 @@ import { useImagesStore } from '../stores/images'
 import { useUiStore } from '../stores/ui'
 import { keyboardStructures, keyboardStructureOptions, registerCustomStructure } from '../utils/keyboardConfig'
 import { isWebHidSupported, VialHidTransport } from '../utils/vialHid'
-import { fetchVilConfig } from '../utils/vialProtocol'
+import { fetchVilConfig, fetchedVialFileName } from '../utils/vialProtocol'
 import { encodeTextToBase64DataUrl } from '../utils/base64'
 
 const vialStore = useVialStore()
@@ -145,7 +145,7 @@ const fetchFromKeyboard = async () => {
     if (!transport) return // デバイス未選択（キャンセル）は静かに終了
     const { config, keyboardName, definition } = await fetchVilConfig(transport)
     const deviceName = keyboardName || transport.productName || 'keyboard'
-    const name = `${deviceName.replace(/[^\w.-]+/g, '_')}.vil`
+    const name = fetchedVialFileName(deviceName, new Date())
     const content = JSON.stringify(config)
 
     // デバイス定義にキー配置が含まれていれば、構造として登録する。

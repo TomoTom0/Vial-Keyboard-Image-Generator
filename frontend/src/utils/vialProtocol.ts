@@ -403,6 +403,19 @@ export interface FetchVilOptions {
   decompress?: XzDecompressor
 }
 
+/**
+ * 取得した .vil のファイル名: `<デバイス名>_<YYYYMMDD-HHmmss>.vil`。
+ * 取得のたびに別スナップショットとして残るため、末尾に取得時刻を付ける
+ * （同名だと履歴が上書きされ、いつの取得か区別できない）。
+ */
+export function fetchedVialFileName(deviceName: string, date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const stamp =
+    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
+    `-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+  return `${deviceName.replace(/[^\w.-]+/g, '_')}_${stamp}.vil`
+}
+
 export interface FetchVilResult {
   config: VialConfig
   keyboardName?: string

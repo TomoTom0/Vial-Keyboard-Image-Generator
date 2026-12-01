@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { parseKleKeymap } from '../../../src/utils/kleLayout'
 
 describe('parseKleKeymap（def の KLE から構造を生成）', () => {
@@ -59,5 +61,45 @@ describe('parseKleKeymap（def の KLE から構造を生成）', () => {
     expect(parseKleKeymap(undefined)).toEqual({})
     expect(parseKleKeymap(null)).toEqual({})
     expect(parseKleKeymap([])).toEqual({})
+  })
+
+  it('回転クラスタ (rx/ry) ではカーソルが原点へリセットされ、回転を焼き込んだ位置になる', () => {
+    // crkbd の親指キー形式: 原点 (4.5, 9.1) へリセット後に x/y を加算する
+    const positions = parseKleKeymap([
+      [{ r: 15, rx: 4.5, ry: 9.1, y: -4.85, x: -0.5 }, '3,4'],
+    ])
+    const thumb = positions[3][4]
+    expect(thumb.rotation).toBe(0) // 描画側は回転を適用しないため焼き込む
+    // 回転後の外接矩形は (3,3) の右隣・同じ高さ帯に来る（負座標にならない）
+    expect(thumb.x).toBeGreaterThan(300)
+    expect(thumb.x).toBeLessThan(600)
+    expect(thumb.y).toBeGreaterThan(200)
+    expect(thumb.y).toBeLessThan(400)
+  })
+
+  it('実 def (crkbd vial.json) の42キーが全て妥当な座標に配置される', () => {
+    const def = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'tests/fixtures/crkbd_vial.json'), 'utf-8'),
+    ) as { layouts: { keymap: unknown[][] } }
+    const positions = parseKleKeymap(def.layouts.keymap)
+    let count = 0
+    let maxY = 0
+    for (const row of Object.values(positions)) {
+      for (const pos of Object.values(row)) {
+        count++
+        expect(pos.x).toBeGreaterThanOrEqual(0)
+        expect(pos.y).toBeGreaterThanOrEqual(0)
+        maxY = Math.max(maxY, pos.y + pos.height)
+      }
+    }
+    expect(count).toBe(42)
+    expect(maxY).toBeLessThan(500)
+    // 親指キーは下段中央に集まる
+    expect(positions[3][3].y).toBeGreaterThan(250)
+    expect(positions[3][5].x).toBeGreaterThan(400)
+    expect(positions[7][4].x).toBeGreaterThan(600)
+    // rx のみの指定 (ry は直前の原点を引き継ぐ) でも左右対称になる
+    expect(positions[7][5].y).toBeCloseTo(positions[3][5].y, 6)
+    expect(positions[7][5].width).toBeCloseTo(positions[3][5].width, 6)
   })
 })

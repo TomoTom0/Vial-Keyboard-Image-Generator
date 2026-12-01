@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   fetchVilConfig,
+  fetchedVialFileName,
   parseMacroBuffer,
   getKeymapBuffer,
   getKeyboardDefinition,
@@ -162,6 +163,18 @@ class FakeKeyboard implements HidTransport {
 
 // def は xz 圧縮されて届くが、テストでは素通しのフェイク展開を使う
 const identityDecompress = async (data: Uint8Array) => data
+
+describe('fetchedVialFileName', () => {
+  it('末尾に取得時刻のタイムスタンプが付く', () => {
+    const name = fetchedVialFileName('Crkbd', new Date(2026, 11, 1, 18, 22, 25))
+    expect(name).toBe('Crkbd_20261201-182225.vil')
+  })
+
+  it('デバイス名の使用できない文字は _ に置換される', () => {
+    const name = fetchedVialFileName('My KB/2', new Date(2026, 0, 2, 3, 4, 5))
+    expect(name).toBe('My_KB_2_20260102-030405.vil')
+  })
+})
 
 describe('getKeymapBuffer のチャンク結合', () => {
   it('28 バイト単位で複数回に分けて読み、順序どおり結合する', async () => {
