@@ -524,14 +524,84 @@ export const useImagesStore = defineStore('images', () => {
     
     const content = await zip.generateAsync({ type: 'blob' })
     const url = URL.createObjectURL(content)
-    
+
     const link = document.createElement('a')
     link.href = url
     link.download = `keyboard_images_${format}.zip`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    
+
+    URL.revokeObjectURL(url)
+  }
+
+  /**
+   * 全画像を保存する（プレビュー画面の主要アクション）。
+   * 最終出力が未生成、またはファイル・設定が変わって古くなっている場合は
+   * その場で生成してから保存する（Output タブへの移動はしない）。
+   * separated は全画像 + .vil を ZIP、それ以外は結合画像を単体で保存する。
+   */
+  const saveAllImages = async () => {
+    const vialStore = useVialStore()
+
+    if (!vialStore.selectedVialId || vialStore.selectedVialId === 'sample') return
+
+    const isStale =
+      outputImages.value.length === 0 || lastOutputKey.value !== currentOutputKey()
+    if (isStale) {
+      await generateFinalOutputImages({ switchToOutputTab: false })
+    }
+    if (outputImages.value.length === 0) {
+      // 生成失敗時は generateFinalOutputImages 側でエラーが表示される
+      return
+    }
+
+    const triggerDownload = (href: string, filename: string) => {
+      const link = document.createElement('a')
+      link.href = href
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    }
+
+    if (settingsStore.outputFormat !== 'separated') {
+      const image = outputImages.value[0]
+      const imageUrl = image.dataUrl || image.url
+      if (!imageUrl) return
+      triggerDownload(imageUrl, image.filename || generateFileName('combined'))
+      return
+    }
+
+    // separated: 全画像 + .vil を ZIP にまとめる（OutputTab の一括保存と同じ内容）
+    const zip = new JSZip()
+    for (const image of outputImages.value) {
+      const imageUrl = image.dataUrl || image.url
+      if (!imageUrl) continue
+      try {
+        const response = await fetch(imageUrl)
+        const blob = await response.blob()
+        zip.file(image.filename || generateFileName('layer', image.layer), blob)
+      } catch (error) {
+        console.warn(`Failed to add ${image.id} to ZIP:`, error)
+      }
+    }
+
+    if (vialStore.currentVial?.content) {
+      try {
+        const vilFilename = vialStore.currentVial.name.endsWith('.vil')
+          ? vialStore.currentVial.name
+          : `${vialStore.currentVial.name}.vil`
+        zip.file(vilFilename, decodeVialContent(vialStore.currentVial.content))
+      } catch (error) {
+        console.warn('Failed to add VIL file to ZIP:', error)
+      }
+    }
+
+    const content = await zip.generateAsync({ type: 'blob' })
+    const url = URL.createObjectURL(content)
+    const baseName = (vialStore.currentVial?.name || 'keyboard').replace(/\.vil$/, '')
+    triggerDownload(url, `${baseName}-all-${generateCompactTimestamp()}_ytvil.zip`)
     URL.revokeObjectURL(url)
   }
   
@@ -1230,8 +1300,26 @@ ${combinedContent}
     return combinedCanvas
   }
 
+  // 最終出力画像の鮮度キー（どのファイル・設定で生成したか）。
+  // プレビューから保存する際、古い出力を使い回さないための判定に使う。
+  const lastOutputKey = ref('')
+
+  const currentOutputKey = () => {
+    const vialStore = useVialStore()
+    const settingsStore = useSettingsStore()
+    return [
+      vialStore.selectedVialId,
+      settingsStore.outputFormat,
+      settingsStore.imageFormat,
+      JSON.stringify(settingsStore.layerSelection),
+    ].join('|')
+  }
+
   // 最終出力画像生成（App.vueのhandleGenerateの代替）
-  const generateFinalOutputImages = async () => {
+  // switchToOutputTab: false のときは生成後に Output タブへ移動しない
+  // （プレビュー画面から保存する場合に使う）
+  const generateFinalOutputImages = async (options?: { switchToOutputTab?: boolean }) => {
+    const switchToOutputTab = options?.switchToOutputTab !== false
     const vialStore = useVialStore()
     const settingsStore = useSettingsStore()
     const uiStore = useUiStore()
@@ -1254,7 +1342,7 @@ ${combinedContent}
         // 現在のVialConfigからParsedVialを再作成（クラスメソッドを保持するため）
         // ParsedVialProcessor is now statically imported
         const parsedVial = ParsedVialProcessor.parseVialConfig(currentVial.config, settingsStore.effectiveKeyboardStructure, currentVial.name)
-        await generateFinalOutputFromParsed(parsedVial)
+        await generateFinalOutputFromParsed(parsedVial, switchToOutputTab)
       } else if (vialStore.selectedVialId === 'sample') {
         // サンプルファイルの場合のみ、ParsedVialを作成してから新方式を使用
         try {
@@ -1269,7 +1357,7 @@ ${combinedContent}
           const sampleParsedVial = ParsedVialProcessor.parseVialConfig(sampleConfig, settingsStore.effectiveKeyboardStructure, 'sample')
 
           // ParsedVialベース生成を使用
-          await generateFinalOutputFromParsed(sampleParsedVial)
+          await generateFinalOutputFromParsed(sampleParsedVial, switchToOutputTab)
         } catch (error) {
           console.error('Failed to load sample VIL file for final output:', error)
           throw error
@@ -1285,7 +1373,7 @@ ${combinedContent}
           const onTheFlyParsedVial = ParsedVialProcessor.parseVialConfig(vialConfig, settingsStore.effectiveKeyboardStructure, vialStore.selectedFileName)
           
           // ParsedVialベース生成を使用
-          await generateFinalOutputFromParsed(onTheFlyParsedVial)
+          await generateFinalOutputFromParsed(onTheFlyParsedVial, switchToOutputTab)
         } catch (error) {
           console.error('Failed to create ParsedVial on-the-fly for final output:', error)
           throw error
@@ -1299,6 +1387,7 @@ ${combinedContent}
       console.error('Final generation error:', err)
       // エラー時は適当な画像を表示しない - outputImagesをクリア
       outputImages.value = []
+      lastOutputKey.value = ''
       uiStore.isGenerated = false
     } finally {
       uiStore.isGenerating = false
@@ -1306,7 +1395,7 @@ ${combinedContent}
   }
 
   // ParsedVialから最終出力画像を生成（新方式・高性能）
-  const generateFinalOutputFromParsed = async (parsedVial: ParsedVial) => {
+  const generateFinalOutputFromParsed = async (parsedVial: ParsedVial, switchToOutputTab: boolean = true) => {
     const settingsStore = useSettingsStore()
     const uiStore = useUiStore()
     const vialStore = useVialStore()
@@ -1438,7 +1527,8 @@ ${combinedContent}
       })
       outputImages.value = finalOutputImages
       uiStore.isGenerated = true
-      uiStore.setActiveTab('output')
+      lastOutputKey.value = currentOutputKey()
+      if (switchToOutputTab) uiStore.setActiveTab('output')
       return
     }
 
@@ -1485,13 +1575,15 @@ ${combinedContent}
     // outputImagesに結果を保存
     outputImages.value = finalOutputImages
     uiStore.isGenerated = true
-    uiStore.setActiveTab('output')
-    
+    lastOutputKey.value = currentOutputKey()
+    if (switchToOutputTab) uiStore.setActiveTab('output')
+
     } catch (err) {
       uiStore.error = err instanceof Error ? err.message : 'Generation failed'
       console.error('ParsedVial generation error:', err)
       // エラー時は適当な画像を表示しない - outputImagesをクリア
       outputImages.value = []
+      lastOutputKey.value = ''
       uiStore.isGenerated = false
     }
   }
@@ -1579,6 +1671,7 @@ ${combinedContent}
   return {
     images,
     outputImages,
+    lastOutputKey,
     isGenerating,
     generationProgress,
     generationError,
@@ -1596,6 +1689,7 @@ ${combinedContent}
     setGenerationError,
     generatePreviewImages,
     generateFinalOutputImages,
+    saveAllImages,
     downloadImage,
     downloadAllImages,
     getLayerImageUrl,

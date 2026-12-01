@@ -11,6 +11,8 @@
 import type { VialConfig, KeymapLayer, TapDanceInfo, KeyOverride } from './types'
 import type { HidTransport } from './vialHid'
 import { keycodeToName } from './keycodeTable'
+import { parseKleKeymap } from './kleLayout'
+import type { LayoutPositions } from './keyboardConfig'
 
 export const VIA_GET_PROTOCOL_VERSION = 0x01
 export const VIA_MACRO_GET_COUNT = 0x0c
@@ -122,6 +124,8 @@ export interface KeyboardDefinition {
   rows: number
   cols: number
   encoderCount: number
+  /** def の KLE キーマップから生成した描画位置（構造として登録できる） */
+  positions?: LayoutPositions
 }
 
 /** xz 展開関数の型。テストではフェイクを注入できる */
@@ -179,7 +183,17 @@ export async function getKeyboardDefinition(
         if (match) encoders.add(parseInt(match[1], 10))
       }
     }
-    return { name: def.name, rows, cols, encoderCount: encoders.size }
+
+    // KLE キーマップから描画位置を生成する（組み込み構造に無いキーボードでも
+    // 取得したその場で描画できるよう、呼び出し側が構造として登録する）
+    const positions = parseKleKeymap(def.layouts?.keymap)
+    return {
+      name: def.name,
+      rows,
+      cols,
+      encoderCount: encoders.size,
+      positions: Object.keys(positions).length > 0 ? positions : undefined,
+    }
   } catch {
     return null
   }
@@ -394,6 +408,8 @@ export interface FetchVilResult {
   keyboardName?: string
   vialProtocol: number
   viaProtocol: number
+  /** 取得できた場合のキーボード定義（配置座標を含む） */
+  definition?: KeyboardDefinition
 }
 
 /** def が無い場合のエンコーダー数プローブ: 全レイヤーで両方向 KC_NO になったら終端とみなす */
@@ -530,5 +546,11 @@ export async function fetchVilConfig(
     settings: {},
   }
 
-  return { config, keyboardName: definition?.name, vialProtocol, viaProtocol }
+  return {
+    config,
+    keyboardName: definition?.name,
+    vialProtocol,
+    viaProtocol,
+    definition: definition ?? undefined,
+  }
 }
