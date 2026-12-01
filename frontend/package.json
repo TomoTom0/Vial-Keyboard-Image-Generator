@@ -14,7 +14,8 @@
     "generate-styles": "node scripts/generate-styles.cjs",
     "deploy": "pnpm exec wrangler pages deploy dist",
     "deploy:prod": "pnpm run build && dotenv -e ../.env -- pnpm exec wrangler pages deploy dist --commit-dirty=true --commit-message='Deploy production build'",
-    "pretest": "pnpm run generate-mappings && pnpm run generate-styles"
+    "pretest": "pnpm run generate-mappings && pnpm run generate-styles",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.4",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@pinia/testing": "^1.0.2",
+    "@playwright/test": "1.65.1",
     "@types/js-yaml": "^4.0.9",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vitest/coverage-v8": "^3.2.4",
