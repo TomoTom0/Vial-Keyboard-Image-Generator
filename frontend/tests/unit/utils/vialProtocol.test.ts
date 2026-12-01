@@ -87,6 +87,9 @@ class FakeKeyboard implements HidTransport {
   async request(data: Uint8Array): Promise<Uint8Array> {
     const response = new Uint8Array(32)
     const cmd = data[0]
+    // 実ファームウェア (via.c) は受信バッファをそのまま返すため、
+    // VIA コマンドでは応答の先頭バイトにコマンドが残る (0xFE 系は上書きされる)
+    if (cmd !== 0xfe) response[0] = cmd
 
     if (cmd === 0xfe) {
       const vialCmd = data[1]
@@ -189,6 +192,33 @@ describe('getKeymapBuffer のチャンク結合', () => {
 })
 
 describe('fetchVilConfig', () => {
+  it('レイヤー数が 0 で応答するデバイスでは、空のファイルを作らずエラーにする', async () => {
+    const kb = new FakeKeyboard()
+    kb.layers = 0
+    await expect(fetchVilConfig(kb, { decompress: identityDecompress })).rejects.toThrow(
+      /レイヤー数が取得できませんでした/,
+    )
+  })
+
+  it('応答の先頭バイトがずれた場合は送り直して復旧する', async () => {
+    const kb = new FakeKeyboard()
+    const inner = kb.request.bind(kb)
+    let corrupted = false
+    kb.request = async (data: Uint8Array) => {
+      const response = await inner(data)
+      // レイヤー数取得の最初の応答だけ、遅れて届いた別応答のように先頭を壊す
+      if (!corrupted && data[0] === 0x10) {
+        corrupted = true
+        const broken = new Uint8Array(response)
+        broken[0] = 0x00
+        return broken
+      }
+      return response
+    }
+    const { config } = await fetchVilConfig(kb, { decompress: identityDecompress })
+    expect((config.layout as unknown as unknown[]).length).toBe(kb.layers)
+  })
+
   it('.vil 互換の VialConfig を組み立てる', async () => {
     const kb = new FakeKeyboard()
     const { config, keyboardName, vialProtocol, viaProtocol } = await fetchVilConfig(kb, {

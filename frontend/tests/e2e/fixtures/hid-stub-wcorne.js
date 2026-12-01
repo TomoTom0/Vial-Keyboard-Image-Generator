@@ -8,6 +8,7 @@ const listeners = new Set();
 function respond(req) {
   const res = new Uint8Array(32);
   const cmd = req[0];
+  if (cmd !== 0xfe) res[0] = cmd; // via.c は受信バッファをそのまま返す
   if (cmd === 0xfe) {
     const v = req[1];
     if (v === 0x00) { res[0] = 6; res.set([0xfb,0x76,0xae,0x06,0x25,0x41,0x12,0xc9], 4); }

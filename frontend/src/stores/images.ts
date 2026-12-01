@@ -216,7 +216,9 @@ export const useImagesStore = defineStore('images', () => {
 
           // 生成してもレイヤー画像が1枚も無い場合は、空白のままにせず理由を示す
           if (!previewImages.value.some(img => img.type === 'layer')) {
-            throw new Error('レイヤー画像が生成されませんでした（解析結果が空です）')
+            throw new Error(
+              `レイヤー画像が生成されませんでした（ファイル: ${vialStore.selectedFileName || fileId} / 解析レイヤー数: ${onTheFlyParsedVial.layers.length} / 構造: ${settingsStore.effectiveKeyboardStructure}）`,
+            )
           }
         } catch (error) {
           console.error('Failed to create ParsedVial on-the-fly:', error)

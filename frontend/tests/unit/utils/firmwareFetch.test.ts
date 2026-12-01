@@ -38,6 +38,9 @@ class RealFirmwareMock implements HidTransport {
   async request(data: Uint8Array): Promise<Uint8Array> {
     const response = new Uint8Array(32)
     const cmd = data[0]
+    // 実ファームウェア (via.c) は受信バッファをそのまま返すため、
+    // VIA コマンドでは応答の先頭バイトにコマンドが残る (0xFE 系は上書きされる)
+    if (cmd !== 0xfe) response[0] = cmd
     if (cmd === 0xfe) {
       const vialCmd = data[1]
       if (vialCmd === 0x00) {
