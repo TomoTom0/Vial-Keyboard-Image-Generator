@@ -213,6 +213,11 @@ export const useImagesStore = defineStore('images', () => {
           
           // ParsedVialベース生成を使用
           await generateVialImagesFromParsed(onTheFlyParsedVial, fileId)
+
+          // 生成してもレイヤー画像が1枚も無い場合は、空白のままにせず理由を示す
+          if (!previewImages.value.some(img => img.type === 'layer')) {
+            throw new Error('レイヤー画像が生成されませんでした（解析結果が空です）')
+          }
         } catch (error) {
           console.error('Failed to create ParsedVial on-the-fly:', error)
           throw error

@@ -41,6 +41,11 @@
     </div>
 
     <div class="preview-container">
+      <!-- 生成エラー（空白のままにせず、理由をここに示す） -->
+      <div v-if="imagesStore.generationError" class="preview-error">
+        {{ imagesStore.generationError }}
+      </div>
+
       <!-- Header image -->
       <img v-if="settingsStore.showHeader && settingsStore.outputFormat !== 'separated' && imagesStore.getHeaderImageUrl()"
         :src="imagesStore.getHeaderImageUrl()"
@@ -605,6 +610,20 @@ $transition-duration: 0.2s;
       background-color: #004494;
     }
   }
+}
+
+.preview-error {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .preview-header-image {

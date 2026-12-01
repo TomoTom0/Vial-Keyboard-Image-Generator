@@ -11,6 +11,7 @@ import HeaderMenu from './components/HeaderMenu.vue'
 import { useVialStore } from './stores/vial'
 import { useSettingsStore } from './stores/settings'
 import { useUiStore } from './stores/ui'
+import { restoreCustomStructures } from './utils/keyboardConfig'
 import { useImagesStore } from './stores/images'
 // VilConverterのimportは削除（VialStoreで処理）
 
@@ -66,18 +67,20 @@ onMounted(async () => {
   // UI Store のhash同期を初期化
   uiStore.initializeHashSync()
 
+  // 取得・アップロードで登録したカスタム構造を localStorage から復元する
+  // （ファイルと選択中の構造はストア側で復元されるため、構造も揃える）
+  restoreCustomStructures()
+
   // VialStoreのデータ移行処理を実行（初期状態でsample選択も含む）
   vialStore.migrateData()
 
   // 言語情報を読み込み
   await settingsStore.loadLanguageInfos()
 
-  // migrateDataでsampleが設定されたかどうかに関わらず、
-  // selectedVialIdが空またはsampleの場合は画像生成を確実に実行
+  // 復元されたファイルも含め、選択中のファイルがあれば画像生成を実行する。
+  // 生成側はファイル未選択なら何もしない。
   nextTick(() => {
-    if (!vialStore.selectedVialId || vialStore.selectedVialId === 'sample') {
-      uiStore.debouncedGeneratePreview()
-    }
+    uiStore.debouncedGeneratePreview()
   })
 })
 

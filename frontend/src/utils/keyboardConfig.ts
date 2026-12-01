@@ -102,6 +102,38 @@ export type LayoutPositions = { [row: number]: { [col: number]: LayoutPositionEn
 const customStructures = new Map<string, { displayName: string; positions: LayoutPositions }>();
 const customKeymapOverrides = new Map<string, { [keycode: string]: string }>();
 
+// カスタム構造は localStorage にも保存する。キーボードから取得した構造は
+// その場の def から作られるため、保存しないと再読み込みで消え、
+// 復元されたファイルが別の構造で描かれてしまう。
+const CUSTOM_STRUCTURES_STORAGE_KEY = 'vial-custom-structures';
+
+function persistCustomStructures(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const data: Record<string, { displayName: string; positions: LayoutPositions }> = {};
+    for (const [id, entry] of customStructures) data[id] = entry;
+    localStorage.setItem(CUSTOM_STRUCTURES_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // 保存できなくてもランタイム登録は有効
+  }
+}
+
+export function restoreCustomStructures(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const raw = localStorage.getItem(CUSTOM_STRUCTURES_STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw) as Record<string, { displayName: string; positions: LayoutPositions }>;
+    for (const [id, entry] of Object.entries(data)) {
+      if (entry && typeof entry.displayName === 'string' && entry.positions) {
+        registerCustomStructure(id, entry.displayName, entry.positions);
+      }
+    }
+  } catch {
+    // 壊れた保存値は無視する
+  }
+}
+
 export function registerCustomStructure(id: string, displayName: string, positions: LayoutPositions): void {
   customStructures.set(id, { displayName, positions });
   if (!keyboardStructures.some(s => s.id === id)) {
@@ -109,10 +141,12 @@ export function registerCustomStructure(id: string, displayName: string, positio
     keyboardStructures.push(entry);
     keyboardStructureOptions.push(entry);
   }
+  persistCustomStructures();
 }
 
 export function unregisterCustomStructure(id: string): void {
   if (!customStructures.delete(id)) return;
+  persistCustomStructures();
   // 組み込み構造は一覧から消さない（同名で上書き登録していた場合のみ登録を解除）
   if (!(id in KEYBOARD_LAYOUTS)) {
     for (const list of [keyboardStructures, keyboardStructureOptions]) {
