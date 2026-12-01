@@ -142,19 +142,22 @@ pnpm dev
 
 ```bash
 # ユニットテストを実行
-ppnpm test
+pnpm test
 
 # テストをウォッチモードで実行
-ppnpm test:ui
+pnpm test:ui
 
 # カバレッジレポートを生成
-ppnpm test:coverage
+pnpm test:coverage
+
+# ブラウザテスト (Playwright)。初回のみブラウザの導入が必要
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
 **テストスイート統計:**
-- 9テストファイル
-- 216テスト
-- 100%成功率
+- ユニットテスト: 21テストファイル / 239テスト
+- ブラウザテスト: 3テスト（レイアウトの横はみ出し、実ファイル読み込み時の落下警告）
 - カバレッジ: 75-90% (モジュールによる)
 
 ### ビルド
