@@ -126,3 +126,7 @@ Thumbs.db
 
 # Optional stylelint cache
 .stylelintcache
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
