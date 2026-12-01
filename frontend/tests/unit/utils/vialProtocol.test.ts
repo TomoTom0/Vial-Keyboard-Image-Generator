@@ -3,6 +3,7 @@ import {
   fetchVilConfig,
   parseMacroBuffer,
   getKeymapBuffer,
+  getKeyboardDefinition,
   VIA_DYNAMIC_GET_BUFFER,
 } from '../../../src/utils/vialProtocol'
 import type { HidTransport } from '../../../src/utils/vialHid'
@@ -225,6 +226,36 @@ describe('fetchVilConfig', () => {
       suppressed_mods: 0,
       options: 0x87,
     })
+  })
+
+  it('def の KLE キーマップから描画位置を生成する', async () => {
+    const kb = new FakeKeyboard()
+    kb.defJson = JSON.stringify({
+      name: 'KLE KB',
+      matrix: { rows: 2, cols: 3 },
+      layouts: {
+        keymap: [
+          ['0,0\ne0', { x: 0.5 }, '0,1', { w: 2 }, '0,2'],
+          ['1,0', '1,1', '1,2'],
+        ],
+      },
+    })
+    const def = await getKeyboardDefinition(kb, identityDecompress)
+    expect(def?.name).toBe('KLE KB')
+    expect(def?.positions?.[0][0]).toEqual({ x: 20, y: 20, width: 78, height: 60, rotation: 0 })
+    expect(def?.positions?.[0][1].x).toBe(20 + 1.5 * 82)
+    expect(def?.positions?.[0][2].width).toBe(2 * 82 - 4)
+    expect(def?.positions?.[1][2].y).toBe(20 + 64)
+    // エンコーダー 0: CW はキー位置、CCW は右隣
+    expect(def?.positions?.[100][0]).toEqual({ x: 20, y: 20, width: 78, height: 60, rotation: 0 })
+    expect(def?.positions?.[100][1].x).toBe(20 + 82)
+  })
+
+  it('fetchVilConfig の結果に def（描画位置を含む）が伝播する', async () => {
+    const kb = new FakeKeyboard()
+    const { definition } = await fetchVilConfig(kb, { decompress: identityDecompress })
+    expect(definition?.positions?.[0][1]).toEqual({ x: 102, y: 20, width: 78, height: 60, rotation: 0 })
+    expect(definition?.positions?.[100][0]).toEqual({ x: 20, y: 20, width: 78, height: 60, rotation: 0 })
   })
 
   it('def が取れなくても rows/cols 指定があれば継続できる', async () => {

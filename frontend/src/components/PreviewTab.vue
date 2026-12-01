@@ -1,5 +1,45 @@
 <template>
-  <div class="preview-tab">
+  <div
+    class="preview-tab"
+    @drop="handleDrop"
+    @dragover.prevent="handleDragOver"
+    @dragenter.prevent="handleDragEnter"
+    @dragleave.prevent="handleDragLeave"
+  >
+    <!-- ツールバー: 状態（落下キー）と保存アクション -->
+    <div class="preview-toolbar">
+      <div v-if="droppedKeyCount > 0" class="dropped-badge" title="現在の構造に描画位置がないキー">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>{{ droppedKeyCount }} 個のキーが表示されません</span>
+      </div>
+      <div class="preview-actions">
+        <div class="format-selector">
+          <button class="format-nav-btn" @click="cycleFormat(-1)">‹</button>
+          <div class="format-current">
+            <span class="format-name">{{ formatDisplayName }}</span>
+          </div>
+          <button class="format-nav-btn" @click="cycleFormat(1)">›</button>
+        </div>
+        <button
+          class="save-btn"
+          :disabled="!canSave || isSaving"
+          @click="handleSave"
+          title="全画像を保存"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7,10 12,15 17,10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>保存</span>
+        </button>
+      </div>
+    </div>
+
     <div class="preview-container">
       <!-- Header image -->
       <img v-if="settingsStore.showHeader && settingsStore.outputFormat !== 'separated' && imagesStore.getHeaderImageUrl()"
@@ -68,6 +108,11 @@
       @close="closeZoomModal"
       @grid-section-change="handleGridSectionChange"
     />
+
+    <!-- 主領域ドロップのオーバーレイ -->
+    <div v-if="isDragOver" class="drop-overlay">
+      <span>.vil / PNG をドロップして読み込み</span>
+    </div>
   </div>
 </template>
 
@@ -77,6 +122,9 @@ import { LAYERS } from '../constants/layout'
 import { useVialStore } from '../stores/vial'
 import { useSettingsStore } from '../stores/settings'
 import { useImagesStore } from '../stores/images'
+import { useUiStore } from '../stores/ui'
+import { useFileImport } from '../composables/useFileImport'
+import { findDroppedKeys } from '../utils/structureDetection'
 import ImageZoomModal from './ImageZoomModal.vue'
 
 interface LayerSelection {
@@ -86,6 +134,77 @@ interface LayerSelection {
 const vialStore = useVialStore()
 const settingsStore = useSettingsStore()
 const imagesStore = useImagesStore()
+const uiStore = useUiStore()
+const { importFile } = useFileImport()
+
+// 現在の構造で描画位置がなく落ちるキーの数（状態表示）
+const droppedKeyCount = computed(() => {
+  const vial = vialStore.currentVial
+  if (!vial || vialStore.selectedVialId === 'sample') return 0
+  return findDroppedKeys(vial.config, settingsStore.effectiveKeyboardStructure).length
+})
+
+// 保存アクション（必要なら最終出力を生成してから保存する）
+const isSaving = ref(false)
+const canSave = computed(() => !!vialStore.selectedVialId && vialStore.selectedVialId !== 'sample')
+
+const handleSave = async () => {
+  if (isSaving.value) return
+  isSaving.value = true
+  try {
+    await imagesStore.saveAllImages()
+  } catch (error) {
+    console.error('Failed to save images:', error)
+    uiStore.showError('画像の保存に失敗しました')
+  } finally {
+    isSaving.value = false
+  }
+}
+
+// 出力形式の切替（GenerateSection と同じ循環セレクタ）
+const formatDisplayName = computed(() => {
+  const formats = {
+    separated: 'Separated',
+    vertical: 'Vertical',
+    rectangular: 'Rectangular'
+  }
+  return formats[settingsStore.outputFormat] || 'Separated'
+})
+
+const cycleFormat = (direction: number) => {
+  settingsStore.cycleOutputFormat(direction)
+  uiStore.debouncedGeneratePreview()
+}
+
+// 主領域へのドラッグ&ドロップ（判定・復元は useFileImport と共用）
+const isDragOver = ref(false)
+
+const handleDragOver = () => {
+  isDragOver.value = true
+}
+
+const handleDragEnter = () => {
+  isDragOver.value = true
+}
+
+const handleDragLeave = (e: DragEvent) => {
+  if (!e.currentTarget || !(e.currentTarget as Element).contains(e.relatedTarget as Node)) {
+    isDragOver.value = false
+  }
+}
+
+const handleDrop = async (e: DragEvent) => {
+  e.preventDefault()
+  isDragOver.value = false
+
+  const files = e.dataTransfer?.files
+  if (files && files.length > 0) {
+    const result = await importFile(files[0])
+    if (result.kind === 'invalid') {
+      uiStore.showError(result.message)
+    }
+  }
+}
 
 // Store から取得するcomputed値（計算が必要なもののみ）
 const generatedImages = computed(() => imagesStore.images)
@@ -263,6 +382,132 @@ $transition-duration: 0.2s;
   min-height: 0;
   padding: 10px;
   background: $background-light;
+  position: relative;
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: calc(100vw - 290px);
+  margin: 5px auto 0;
+  padding: 0 5px;
+  box-sizing: border-box;
+
+  @media (max-width: 768px) {
+    max-width: calc(100vw - 80px);
+  }
+}
+
+.dropped-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #856404;
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+
+  .format-selector {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: 2px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .format-nav-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    color: #666;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+    width: 18px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: #e9ecef;
+      color: #495057;
+    }
+  }
+
+  .format-current {
+    flex: 1;
+    text-align: center;
+    min-width: 76px;
+  }
+
+  .format-name {
+    font-size: 11px;
+    color: #495057;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}
+
+.save-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  background: #28a745;
+  border: none;
+  border-radius: 3px;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: #218838;
+  }
+
+  &:disabled {
+    background: #6c757d;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(59, 130, 246, 0.12);
+  border: 2px dashed #3b82f6;
+  border-radius: 8px;
+  color: #1d4ed8;
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
 .preview-container {

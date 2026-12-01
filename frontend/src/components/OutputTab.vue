@@ -69,10 +69,6 @@
 import { computed } from 'vue'
 import { useImagesStore } from '../stores/images'
 import { useSettingsStore } from '../stores/settings'
-import { useVialStore } from '../stores/vial'
-import { useUiStore } from '../stores/ui'
-import { embedMetadataToPng } from '../utils/pngMetadata'
-import { decodeBase64ToText } from '../utils/base64'
 import { useResponsiveScale } from '../composables/useResponsiveScale'
 
 // レスポンシブスケールシステムを使用
@@ -98,8 +94,6 @@ interface GeneratedImage {
 
 const imagesStore = useImagesStore()
 const settingsStore = useSettingsStore()
-const vialStore = useVialStore()
-const uiStore = useUiStore()
 
 // Store から取得するcomputed値 - generateFinalOutputImagesが設定したoutputImagesを使用
 const outputImages = computed(() => {
@@ -142,40 +136,6 @@ const generateCompactTimestamp = (): string => {
   return unixTimestamp.toString(36).toUpperCase()
 }
 
-// VILファイルの内容を取得
-const getVilFileContent = (): string | null => {
-  if (vialStore.selectedVialId === 'sample') {
-    // サンプルファイルの場合は含めない
-    return null
-  }
-  
-  if (vialStore.currentVial?.content) {
-    // Base64デコードしてテキスト内容を取得
-    try {
-      if (vialStore.currentVial.content.startsWith('data:')) {
-        const base64Content = vialStore.currentVial.content.split(',')[1]
-        return decodeBase64ToText(base64Content)
-      }
-      return vialStore.currentVial.content
-    } catch (error) {
-      console.warn('Failed to decode VIL content:', error)
-      return null
-    }
-  }
-  
-  return null
-}
-
-// VILファイル名を取得
-const getVilFilename = (): string => {
-  if (vialStore.currentVial?.name) {
-    return vialStore.currentVial.name.endsWith('.vil') 
-      ? vialStore.currentVial.name 
-      : `${vialStore.currentVial.name}.vil`
-  }
-  return 'keyboard.vil'
-}
-
 const getDownloadFilename = (): string => {
   if (settingsStore.outputFormat === 'separated') {
     // separatedフォーマットの場合はZIPファイル名（既存の命名規則に従う）
@@ -213,57 +173,10 @@ const downloadSingle = (image: GeneratedImage) => {
 }
 
 const downloadAll = async () => {
+  // ZIP 化とダウンロードは images ストアの saveAllImages に一本化
+  // （プレビュー画面の保存アクションと処理を共有する）
   try {
-    // 動的にJSZipをインポート
-    const JSZip = (await import('jszip')).default
-    const zip = new JSZip()
-
-    // 各画像をZIPに追加
-    for (const image of outputImages.value) {
-      try {
-        const imageUrl = getImageUrl(image)
-        const filename = getImageFilename(image)
-
-        if (settingsStore.imageFormat === 'svg' && imageUrl.startsWith('blob:')) {
-          // SVGのBlobURLから内容を取得
-          const response = await fetch(imageUrl)
-          const svgText = await response.text()
-
-
-          zip.file(filename, svgText)
-        } else {
-          const response = await fetch(imageUrl)
-          const blob = await response.blob()
-          zip.file(filename, blob)
-        }
-      } catch (error) {
-        const filename = getImageFilename(image)
-        console.warn(`Failed to add ${filename} to ZIP:`, error)
-      }
-    }
-
-    // separatedフォーマットの場合、VILファイルも追加
-    if (settingsStore.outputFormat === 'separated') {
-      try {
-        const vilContent = getVilFileContent()
-        if (vilContent) {
-          const vilFilename = getVilFilename()
-          zip.file(vilFilename, vilContent)
-        }
-      } catch (error) {
-        console.warn('Failed to add VIL file to ZIP:', error)
-      }
-    }
-
-    // ZIPファイルを生成してダウンロード
-    const zipBlob = await zip.generateAsync({ type: 'blob' })
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(zipBlob)
-    link.download = getDownloadFilename()
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(link.href)
+    await imagesStore.saveAllImages()
   } catch (error) {
     console.error(`${settingsStore.imageFormat.toUpperCase()} ZIP download failed:`, error)
   }

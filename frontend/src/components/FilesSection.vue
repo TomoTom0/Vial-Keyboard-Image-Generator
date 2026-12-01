@@ -122,7 +122,7 @@ import { useVialStore } from '../stores/vial'
 import { useSettingsStore } from '../stores/settings'
 import { useImagesStore } from '../stores/images'
 import { useUiStore } from '../stores/ui'
-import { keyboardStructures, keyboardStructureOptions } from '../utils/keyboardConfig'
+import { keyboardStructures, keyboardStructureOptions, registerCustomStructure } from '../utils/keyboardConfig'
 import { isWebHidSupported, VialHidTransport } from '../utils/vialHid'
 import { fetchVilConfig } from '../utils/vialProtocol'
 import { encodeTextToBase64DataUrl } from '../utils/base64'
@@ -143,14 +143,32 @@ const fetchFromKeyboard = async () => {
   try {
     transport = await VialHidTransport.requestAndConnect()
     if (!transport) return // デバイス未選択（キャンセル）は静かに終了
-    const { config, keyboardName } = await fetchVilConfig(transport)
-    const name = `${(keyboardName || transport.productName || 'keyboard').replace(/[^\w.-]+/g, '_')}.vil`
+    const { config, keyboardName, definition } = await fetchVilConfig(transport)
+    const deviceName = keyboardName || transport.productName || 'keyboard'
+    const name = `${deviceName.replace(/[^\w.-]+/g, '_')}.vil`
     const content = JSON.stringify(config)
+
+    // デバイス定義にキー配置が含まれていれば、構造として登録する。
+    // 組み込み構造に無いキーボードでも、取得したその場で正しく描画できる。
+    // addVialData の前に登録し、自動判定と落下キー警告の対象に含める。
+    let deviceStructureId: string | null = null
+    if (definition?.positions) {
+      deviceStructureId = `device-${deviceName.replace(/[^\w.-]+/g, '_')}`
+      registerCustomStructure(deviceStructureId, deviceName, definition.positions)
+    }
+
     const newId = vialStore.addVialData(name, config, encodeTextToBase64DataUrl(content))
     imagesStore.clearImages()
     // addVialData で選択済み。アップロード時と同じく、プレビュー生成は
     // selectedVialId のウォッチャー経由で走る
     vialStore.selectVial(newId)
+    if (deviceStructureId) {
+      // 自動判定が同点で決まらない場合でも、デバイス自身の構造を確実に使う
+      settingsStore.setDetectedKeyboardStructure(deviceStructureId)
+      await imagesStore.generatePreviewImages()
+    }
+    // 取得したらそのままプレビューへ進む
+    uiStore.setActiveTab('preview')
     uiStore.addToast({ type: 'success', title: 'キーボードから取得', message: `${name} を読み込みました` })
   } catch (error) {
     console.error('Failed to fetch from keyboard:', error)
